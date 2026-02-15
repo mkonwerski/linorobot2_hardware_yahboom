@@ -9,9 +9,9 @@
 // called this way, it uses the default address 0x40
 Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver();
 // you can also call it with a different address you want
-//Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x41);
+// Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x41);
 // you can also call it with a different address and I2C interface
-//Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40, Wire);
+// Adafruit_PWMServoDriver pwm = Adafruit_PWMServoDriver(0x40, Wire);
 #endif
 
 void initPwm()
@@ -29,7 +29,8 @@ static int next_channel = 0;
 
 void setupPwm(int pin, int freq, int bits)
 {
-    if (pin < 0) return;
+    if (pin < 0)
+        return;
 #ifdef PCA_BASE
     if (pin < PCA_BASE)
 #endif
@@ -57,7 +58,8 @@ void setupPwm(int pin, int freq, int bits)
 
 void setPwm(int pin, int value)
 {
-    if (pin < 0) return;
+    if (pin < 0)
+        return;
 #ifdef PCA_BASE
     if (pin >= PCA_BASE)
         pca.setPin(pin - PCA_BASE, value);
@@ -65,7 +67,7 @@ void setPwm(int pin, int value)
 #endif
     {
 #ifdef ESP32 // for arduino-esp32 v2 only
-      int chn;
+        int chn;
         ledcWrite(chn = pin_to_channel[pin], value); // do not run ledcSetup and ledcAttachPin
 #else
         analogWrite(pin, value);
@@ -75,7 +77,8 @@ void setPwm(int pin, int value)
 
 void setLevel(int pin, int value)
 {
-    if (pin < 0) return;
+    if (pin < 0)
+        return;
 #ifdef PCA_BASE
     if (pin >= PCA_BASE)
         pca.setPin(pin - PCA_BASE, value ? ((1 << PWM_BITS) - 1) : 0);
@@ -89,7 +92,8 @@ void setLevel(int pin, int value)
 // for servo, micro-second
 void setMicro(int pin, int value)
 {
-    if (pin < 0) return;
-    int pulse = value * (float) SERVO_FREQ * (1 << SERVO_BITS) / 1000000;
+    if (pin < 0)
+        return;
+    int pulse = value * (float)SERVO_FREQ * (1 << SERVO_BITS) / 1000000;
     setPwm(pin, pulse);
 }

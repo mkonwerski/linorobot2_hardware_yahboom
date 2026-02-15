@@ -1,5 +1,5 @@
 #ifndef SYSLOG_H_
-#define SYSLOG_H_ 
+#define SYSLOG_H_
 
 #include <Syslog.h>
 #include "config.h"

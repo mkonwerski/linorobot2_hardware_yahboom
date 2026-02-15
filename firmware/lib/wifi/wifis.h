@@ -15,7 +15,10 @@
 #define WIFIS_H
 
 #if defined(USE_WIFI_TRANSPORT) && !defined(WIFI_AP_LIST) // fixup old wifi config
-#define WIFI_AP_LIST {{WIFI_SSID, WIFI_PASSWORD}, {NULL}}
+#define WIFI_AP_LIST                         \
+    {                                        \
+        {WIFI_SSID, WIFI_PASSWORD}, { NULL } \
+    }
 #endif
 #ifndef LOW_RSSI
 #define LOW_RSSI -75 // when wifi signal is too low, disconnect current ap and scan for strongest signal

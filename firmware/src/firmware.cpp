@@ -335,7 +335,6 @@ void publishData()
     RCSOFTCHECK(rcl_publish(&mag_publisher, &mag_msg, NULL));
 #endif
     RCSOFTCHECK(rcl_publish(&odom_publisher, &odom_msg, NULL));
-#if defined(BATTERY_PIN)
     battery_msg = getBattery();
     battery_msg.header.stamp.sec = time_stamp.tv_sec;
     battery_msg.header.stamp.nanosec = time_stamp.tv_nsec;
@@ -351,7 +350,6 @@ void publishData()
     EXECUTE_EVERY_N_MS(BATTERY_TIMER, {
         getBatteryPercentage(&battery_msg);
         RCSOFTCHECK(rcl_publish(&battery_publisher, &battery_msg, NULL)) });
-#endif
 #ifdef ECHO_PIN
     EXECUTE_EVERY_N_MS(RANGE_TIMER, {
         range_msg = getRange();
@@ -406,7 +404,6 @@ bool createEntities()
         TOPIC_PREFIX "imu/mag"
     ));
 #endif
-#if defined(BATTERY_PIN)
     // create battery pyblisher
     RCCHECK(rclc_publisher_init_default(
     &battery_publisher,
@@ -414,7 +411,6 @@ bool createEntities()
     ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, BatteryState),
     TOPIC_PREFIX "battery"
     ));
-#endif
 #ifdef ECHO_PIN
     // create range pyblisher
     RCCHECK(rclc_publisher_init_default(
@@ -483,11 +479,9 @@ bool destroyEntities()
 
     RCSOFTCHECK(rcl_publisher_fini(&odom_publisher, &node));
     RCSOFTCHECK(rcl_publisher_fini(&imu_publisher, &node));
+    RCSOFTCHECK(rcl_publisher_fini(&battery_publisher, &node));
 #ifndef USE_FAKE_MAG
     RCSOFTCHECK(rcl_publisher_fini(&mag_publisher, &node));
-#endif
-#if defined(BATTERY_PIN)
-    RCSOFTCHECK(rcl_publisher_fini(&battery_publisher, &node));
 #endif
 #ifdef ECHO_PIN
     RCSOFTCHECK(rcl_publisher_fini(&range_publisher, &node));

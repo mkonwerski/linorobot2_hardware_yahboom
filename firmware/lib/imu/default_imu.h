@@ -15,38 +15,38 @@
 #ifndef DEFAULT_IMU
 #define DEFAULT_IMU
 
-//include IMU base interface
+// include IMU base interface
 #include "imu_interface.h"
 
-//include sensor API headers
+// include sensor API headers
 #include "I2Cdev.h"
 
-class FakeIMU: public IMUInterface
+class FakeIMU : public IMUInterface
 {
-    private:
-        geometry_msgs__msg__Vector3 accel_;
-        geometry_msgs__msg__Vector3 gyro_;
+private:
+    geometry_msgs__msg__Vector3 accel_;
+    geometry_msgs__msg__Vector3 gyro_;
 
-    public:
-        FakeIMU()
-        {
-        }
+public:
+    FakeIMU()
+    {
+    }
 
-        bool startSensor() override
-        {
-            return true;
-        }
+    bool startSensor() override
+    {
+        return true;
+    }
 
-        geometry_msgs__msg__Vector3 readAccelerometer() override
-        {
-            accel_.z = 9.8;
-            return accel_;
-        }
+    geometry_msgs__msg__Vector3 readAccelerometer() override
+    {
+        accel_.z = 9.8;
+        return accel_;
+    }
 
-        geometry_msgs__msg__Vector3 readGyroscope() override
-        {
-            return gyro_;
-        }
+    geometry_msgs__msg__Vector3 readGyroscope() override
+    {
+        return gyro_;
+    }
 };
 
 #endif

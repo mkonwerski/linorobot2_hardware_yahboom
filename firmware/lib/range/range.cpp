@@ -3,11 +3,11 @@
 #include <sensor_msgs/msg/range.h>
 #include "config.h"
 
-//define sound speed in m/uS
+// define sound speed in m/uS
 #define SOUND_SPEED 0.00034
-#define TIMEOUT 5000 // uS
+#define TIMEOUT 5000         // uS
 #define FOV (15 * 0.0174533) // field of view rad
-#define MIN_RANGE 0.02 // 2cm
+#define MIN_RANGE 0.02       // 2cm
 #define MAX_RANGE (SOUND_SPEED * TIMEOUT / 2 * 0.95)
 // the 5000uS timeout limits range to roughly 0.8m
 

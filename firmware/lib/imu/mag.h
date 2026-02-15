@@ -20,8 +20,8 @@
 #include "default_mag.h"
 
 #ifndef MAG // use fake mag when there is no real mag
-    #define USE_FAKE_MAG
-    #define MAG FakeMAG
+#define USE_FAKE_MAG
+#define MAG FakeMAG
 #endif
 
 #endif

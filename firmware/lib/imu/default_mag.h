@@ -16,32 +16,31 @@
 #ifndef DEFAULT_MAG
 #define DEFAULT_MAG
 
-//include MAG base interface
+// include MAG base interface
 #include "mag_interface.h"
 
-//include sensor API headers
+// include sensor API headers
 #include "I2Cdev.h"
 
-class FakeMAG: public MAGInterface
+class FakeMAG : public MAGInterface
 {
-    private:
-        geometry_msgs__msg__Vector3 mag_;
+private:
+    geometry_msgs__msg__Vector3 mag_;
 
-    public:
-        FakeMAG()
-        {
-        }
+public:
+    FakeMAG()
+    {
+    }
 
-        bool startSensor() override
-        {
-            return true;
-        }
+    bool startSensor() override
+    {
+        return true;
+    }
 
-        geometry_msgs__msg__Vector3 readMagnetometer() override
-        {
-            mag_.x = 0.000020;
-            return mag_;
-        }
+    geometry_msgs__msg__Vector3 readMagnetometer() override
+    {
+        mag_.x = 0.000020;
+        return mag_;
+    }
 };
 #endif
-

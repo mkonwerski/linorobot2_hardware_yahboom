@@ -40,30 +40,32 @@ void rx_callback(void)
   size_t cc = comm.read(buf + len, BUFSIZE - len);
   // syslog(LOG_INFO, "%s recv %d", __FUNCTION__, cc);
   // send larger UDP packet
-  if ((len += cc) && (len > 128)) {
-      udp.beginPacket(LIDAR_SERVER, LIDAR_PORT);
-      udp.write(buf, len);
-      udp.endPacket();
-      // syslog(LOG_INFO, "%s send %d", __FUNCTION__, len);
-      len = 0;
+  if ((len += cc) && (len > 128))
+  {
+    udp.beginPacket(LIDAR_SERVER, LIDAR_PORT);
+    udp.write(buf, len);
+    udp.endPacket();
+    // syslog(LOG_INFO, "%s send %d", __FUNCTION__, len);
+    len = 0;
   }
 }
 
 void poweronLidar(void)
 {
 #ifdef LIDAR_POWEROFF
-    digitalWrite(LIDAR_POWEROFF, LOW);
+  digitalWrite(LIDAR_POWEROFF, LOW);
 #endif
 }
 
 void poweroffLidar(void)
 {
 #ifdef LIDAR_POWEROFF
-    digitalWrite(LIDAR_POWEROFF, HIGH);
+  digitalWrite(LIDAR_POWEROFF, HIGH);
 #endif
 }
 
-void initLidar(void) {
+void initLidar(void)
+{
   pinMode(LIDAR_RXD, INPUT);
 #ifdef LIDAR_POWEROFF
   pinMode(LIDAR_POWEROFF, OUTPUT);

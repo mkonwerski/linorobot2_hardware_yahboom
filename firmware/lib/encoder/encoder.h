@@ -25,7 +25,6 @@
  * THE SOFTWARE.
  */
 
-
 #ifndef Encoder_h_
 #define Encoder_h_
 #include "Arduino.h"
@@ -35,14 +34,17 @@ class Encoder
 {
 private:
 	int counts_per_rev_ = -1;
-        ESP32Encoder encoder_;
+	ESP32Encoder encoder_;
 	unsigned long prev_update_time_;
-        int64_t prev_encoder_ticks_;
+	int64_t prev_encoder_ticks_;
+
 public:
-	Encoder(int pin1, int pin2, int counts_per_rev, bool invert = false) {
+	Encoder(int pin1, int pin2, int counts_per_rev, bool invert = false)
+	{
 		int temp_pin = pin1;
-		if (pin1 < 0 || pin2 < 0) return; // unused encoder
-		if(invert)
+		if (pin1 < 0 || pin2 < 0)
+			return; // unused encoder
+		if (invert)
 		{
 			pin1 = pin2;
 			pin2 = temp_pin;
@@ -50,30 +52,36 @@ public:
 		counts_per_rev_ = counts_per_rev;
 		encoder_.attachHalfQuad(pin1, pin2);
 	}
-	float getRPM() {
-	        if (counts_per_rev_ < 0) return 0.0;
+	float getRPM()
+	{
+		if (counts_per_rev_ < 0)
+			return 0.0;
 		int64_t encoder_ticks = encoder_.getCount();
-		//this function calculates the motor's RPM based on encoder ticks and delta time
+		// this function calculates the motor's RPM based on encoder ticks and delta time
 		unsigned long current_time = micros();
 		unsigned long dt = current_time - prev_update_time_;
 
-		//convert the time from milliseconds to minutes
+		// convert the time from milliseconds to minutes
 		double dtm = (double)dt / 60000000;
 		int64_t delta_ticks = encoder_ticks - prev_encoder_ticks_;
 
-		//calculate wheel's speed (RPM)
+		// calculate wheel's speed (RPM)
 		prev_update_time_ = current_time;
 		prev_encoder_ticks_ = encoder_ticks;
 
-		return (((double) delta_ticks / counts_per_rev_) / dtm);
+		return (((double)delta_ticks / counts_per_rev_) / dtm);
 	}
-	inline int32_t read() {
-	        if (counts_per_rev_ < 0) return 0;
-		return  encoder_.getCount();
+	inline int32_t read()
+	{
+		if (counts_per_rev_ < 0)
+			return 0;
+		return encoder_.getCount();
 	}
-        inline void write(int32_t p) {
-	        if (counts_per_rev_ < 0) return;
-	        encoder_.setCount(p);
+	inline void write(int32_t p)
+	{
+		if (counts_per_rev_ < 0)
+			return;
+		encoder_.setCount(p);
 	}
 };
 

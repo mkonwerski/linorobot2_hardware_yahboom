@@ -22,26 +22,26 @@
 #include "config.h"
 
 #ifndef POSE_COV
-#define POSE_COV { 0.0001, 0.0001, 0, 0, 0, 0.0001 }
+#define POSE_COV {0.0001, 0.0001, 0, 0, 0, 0.0001}
 #endif
 #ifndef TWIST_COV
-#define TWIST_COV { 0.00001, 0.00001, 0, 0, 0, 0.00001 }
+#define TWIST_COV {0.00001, 0.00001, 0, 0, 0, 0.00001}
 #endif
 
 class Odometry
 {
-    public:
-        Odometry();
-        void update(float vel_dt, float linear_vel_x, float linear_vel_y, float angular_vel_z);
-        nav_msgs__msg__Odometry getData();
+public:
+    Odometry();
+    void update(float vel_dt, float linear_vel_x, float linear_vel_y, float angular_vel_z);
+    nav_msgs__msg__Odometry getData();
 
-    private:
-        const void euler_to_quat(float x, float y, float z, float* q);
+private:
+    const void euler_to_quat(float x, float y, float z, float *q);
 
-        nav_msgs__msg__Odometry odom_msg_;
-        float x_pos_;
-        float y_pos_;
-        float heading_;
+    nav_msgs__msg__Odometry odom_msg_;
+    float x_pos_;
+    float y_pos_;
+    float heading_;
 };
 
 #endif

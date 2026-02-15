@@ -15,13 +15,12 @@
 #ifndef IMU_CONFIG_H
 #define IMU_CONFIG_H
 
-
 // include the header of your new driver here similar to default_imu.h
 #include "default_imu.h"
 
 #ifndef IMU
-    #define USE_FAKE_IMU
-    #define IMU FakeIMU
+#define USE_FAKE_IMU
+#define IMU FakeIMU
 #endif
 
 #endif
