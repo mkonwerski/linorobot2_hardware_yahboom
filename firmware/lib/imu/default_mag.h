@@ -21,53 +21,7 @@
 
 //include sensor API headers
 #include "I2Cdev.h"
-#include "AK8963.h"
 #include "AK09918.h"
-
-class AK8963MAG: public MAGInterface
-{
-    private:
-        //constants specific to the sensor
-
-        // driver objects to be used
-        AK8963 magnetometer_;
-
-        // returned vector for sensor reading
-        geometry_msgs__msg__Vector3 mag_;
-
-    public:
-        AK8963MAG()
-        {
-        }
-
-        bool startSensor() override
-        {
-            // here you can override startSensor() function and use the sensor's driver API
-            // to initialize and test the sensor's connection during boot time
-            bool ret;
-            magnetometer_.initialize();
-            ret = magnetometer_.testConnection();
-            if (!ret)
-                return false;
-
-            return true;
-        }
-
-        geometry_msgs__msg__Vector3 readMagnetometer() override
-        {
-            // here you can override readMagnetometer function and use the sensor's driver API
-            // to grab the data from magnetometer and return as a Vector3 object
-            int16_t ax, ay, az;
-
-            magnetometer_.getHeading(&ax, &ay, &az);
-
-            mag_.x = ax * 0.00000015;
-            mag_.y = ay * 0.00000015;
-            mag_.z = az * 0.00000015;
-
-            return mag_;
-        }
-};
 
 class AK09918MAG: public MAGInterface
 {
@@ -135,11 +89,4 @@ class FakeMAG: public MAGInterface
         }
 };
 #endif
-//ITG320 https://www.sparkfun.com/datasheets/Sensors/Gyro/PS-ITG-3200-00-01.4.pdf
 
-
-//MPU9150 https://www.invensense.com/wp-content/uploads/2015/02/PS-MPU-9250A-01-v1.1.pdf
-//MPU9250 https://www.invensense.com/wp-content/uploads/2015/02/MPU-9150-Datasheet.pdf
-
-//http://www.sureshjoshi.com/embedded/invensense-imus-what-to-know/
-//https://stackoverflow.com/questions/19161872/meaning-of-lsb-unit-and-unit-lsb

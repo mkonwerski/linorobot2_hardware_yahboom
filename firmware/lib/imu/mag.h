@@ -19,9 +19,6 @@
 // include the header of your new driver here similar to default_mag.h
 #include "default_mag.h"
 
-#ifdef USE_AK8963_MAG
-    #define MAG AK8963MAG
-#endif
 
 #ifdef USE_AK09918_MAG
     #define MAG AK09918MAG
