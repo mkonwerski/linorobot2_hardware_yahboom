@@ -184,7 +184,6 @@ class FakeMAG: public MAGInterface
 
 //MPU9150 https://www.invensense.com/wp-content/uploads/2015/02/PS-MPU-9250A-01-v1.1.pdf
 //MPU9250 https://www.invensense.com/wp-content/uploads/2015/02/MPU-9150-Datasheet.pdf
-//MPU6050 https://store.invensense.com/datasheets/invensense/MPU-6050_DataSheet_V3%204.pdf
 
 //http://www.sureshjoshi.com/embedded/invensense-imus-what-to-know/
 //https://stackoverflow.com/questions/19161872/meaning-of-lsb-unit-and-unit-lsb
