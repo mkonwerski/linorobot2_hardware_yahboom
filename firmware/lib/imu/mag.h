@@ -19,11 +19,6 @@
 // include the header of your new driver here similar to default_mag.h
 #include "default_mag.h"
 
-
-#ifdef USE_AK09918_MAG
-    #define MAG AK09918MAG
-#endif
-
 #ifndef MAG // use fake mag when there is no real mag
     #define USE_FAKE_MAG
     #define MAG FakeMAG
