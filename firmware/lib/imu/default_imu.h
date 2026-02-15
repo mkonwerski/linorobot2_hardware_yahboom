@@ -20,7 +20,6 @@
 
 //include sensor API headers
 #include "I2Cdev.h"
-#include "ITG3200.h"
 #include "MPU6050.h"
 #include "MPU9250.h"
 #include "QMI8658.h"
