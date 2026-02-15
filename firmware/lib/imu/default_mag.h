@@ -21,55 +21,9 @@
 
 //include sensor API headers
 #include "I2Cdev.h"
-#include "HMC5883L.h"
 #include "AK8963.h"
 #include "AK09918.h"
 #include "QMC5883L.h"
-
-class HMC5883LMAG: public MAGInterface
-{
-    private:
-        //constants specific to the sensor
-
-        // driver objects to be used
-        HMC5883L magnetometer_;
-
-        // returned vector for sensor reading
-        geometry_msgs__msg__Vector3 mag_;
-
-    public:
-        HMC5883LMAG()
-        {
-        }
-
-        bool startSensor() override
-        {
-            // here you can override startSensor() function and use the sensor's driver API
-            // to initialize and test the sensor's connection during boot time
-            bool ret;
-            magnetometer_.initialize();
-            ret = magnetometer_.testConnection();
-            if (!ret)
-                return false;
-
-            return true;
-        }
-
-        geometry_msgs__msg__Vector3 readMagnetometer() override
-        {
-            // here you can override readMagnetometer function and use the sensor's driver API
-            // to grab the data from magnetometer and return as a Vector3 object
-            int16_t ax, ay, az;
-
-            magnetometer_.getHeading(&ax, &ay, &az);
-
-            mag_.x = ax * 0.0001 / 1090;
-            mag_.y = ay * 0.0001 / 1090;
-            mag_.z = az * 0.0001 / 1090;
-
-            return mag_;
-        }
-};
 
 class AK8963MAG: public MAGInterface
 {
@@ -225,7 +179,6 @@ class FakeMAG: public MAGInterface
         }
 };
 #endif
-//HMC8553L https://cdn-shop.adafruit.com/datasheets/HMC5883L_3-Axis_Digital_Compass_IC.pdf
 //ITG320 https://www.sparkfun.com/datasheets/Sensors/Gyro/PS-ITG-3200-00-01.4.pdf
 
 
