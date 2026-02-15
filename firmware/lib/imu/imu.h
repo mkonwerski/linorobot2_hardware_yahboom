@@ -19,10 +19,6 @@
 // include the header of your new driver here similar to default_imu.h
 #include "default_imu.h"
 
-#ifdef USE_QMI8658_IMU
-    #define IMU QMI8658IMU
-#endif
-
 #ifndef IMU
     #define USE_FAKE_IMU
     #define IMU FakeIMU
