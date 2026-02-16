@@ -7,33 +7,27 @@ void initBattery()
     analogReadResolution(12);
 }
 
-double readVoltage(int pin)
+float readVoltage(int pin)
 {
-    int reading = 0;
-    int i;
-    for (i = 0; i < 4; i++) // smoothing
-        reading += analogRead(pin);
-    reading /= i;
-    return BATTERY_ADJUST(reading);
+    int sum = 0;
+    for (int i = 0; i < 4; ++i)
+        sum += analogRead(pin);
+
+    float adc_voltage = sum / 4.0f / 4095.0f * 3300;
+    return adc_voltage / 1000.0f * 4.03f;
 }
 
 sensor_msgs__msg__BatteryState battery_msg_ = {.current = NAN, .charge = NAN, .capacity = NAN, .design_capacity = NAN, .percentage = NAN, .present = true};
-sensor_msgs__msg__BatteryState getBattery()
+
+void getBattery(sensor_msgs__msg__BatteryState *msg)
 {
-    battery_msg_.voltage = readVoltage(BATTERY_PIN);
-    return battery_msg_;
+    msg->voltage = readVoltage(BATTERY_PIN);
 }
 
 static inline float sigmoidal(float voltage, float minVoltage, float maxVoltage)
 {
     float result = 105 - (105 / (1 + pow(1.724 * (voltage - minVoltage) / (maxVoltage - minVoltage), 5.5)));
-    return result >= 100 ? 100 : result;
-}
-
-static inline float asigmoidal(float voltage, float minVoltage, float maxVoltage)
-{
-    float result = 101 - (101 / pow(1 + pow(1.33 * (voltage - minVoltage) / (maxVoltage - minVoltage), 4.5), 3));
-    return result >= 100 ? 100 : result;
+    return fmin(result, 100.0f);
 }
 
 void getBatteryPercentage(sensor_msgs__msg__BatteryState *msg)
