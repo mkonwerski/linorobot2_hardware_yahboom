@@ -9,19 +9,21 @@ void initBattery()
 
 float readVoltage(int pin)
 {
-    int sum = 0;
-    for (int i = 0; i < 4; ++i)
-        sum += analogRead(pin);
-
-    float adc_voltage = sum / 4.0f / 4095.0f * 3300;
-    return adc_voltage / 1000.0f * 4.03f;
+    int reading = 0;
+    int i;
+    for (i = 0; i < 4; i++) // smoothing
+        reading += analogRead(pin);
+    reading /= i;
+    return BATTERY_ADJUST(reading);
 }
+
 
 sensor_msgs__msg__BatteryState battery_msg_ = {.current = NAN, .charge = NAN, .capacity = NAN, .design_capacity = NAN, .percentage = NAN, .present = true};
 
-void getBattery(sensor_msgs__msg__BatteryState *msg)
+sensor_msgs__msg__BatteryState getBattery()
 {
-    msg->voltage = readVoltage(BATTERY_PIN);
+    battery_msg_.voltage = readVoltage(BATTERY_PIN);
+    return battery_msg_;
 }
 
 static inline float sigmoidal(float voltage, float minVoltage, float maxVoltage)

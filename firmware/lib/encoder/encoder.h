@@ -35,7 +35,7 @@ class Encoder
 private:
 	int counts_per_rev_ = -1;
 	ESP32Encoder encoder_;
-	unsigned long prev_update_time_;
+	uint32_t prev_update_time_;
 	int64_t prev_encoder_ticks_;
 
 public:
@@ -51,6 +51,9 @@ public:
 		}
 		counts_per_rev_ = counts_per_rev;
 		encoder_.attachHalfQuad(pin1, pin2);
+
+		prev_update_time_ = micros();
+		prev_encoder_ticks_ = encoder_.getCount();
 	}
 	float getRPM()
 	{
@@ -58,11 +61,13 @@ public:
 			return 0.0;
 		int64_t encoder_ticks = encoder_.getCount();
 		// this function calculates the motor's RPM based on encoder ticks and delta time
-		unsigned long current_time = micros();
-		unsigned long dt = current_time - prev_update_time_;
+		uint32_t current_time = micros();
+		uint32_t dt = current_time - prev_update_time_;
+		if (dt == 0)
+			return 0.0;
 
-		// convert the time from milliseconds to minutes
-		double dtm = (double)dt / 60000000;
+		// convert time from microseconds to minutes
+		double dtm = (double)dt / 60000000.0;
 		int64_t delta_ticks = encoder_ticks - prev_encoder_ticks_;
 
 		// calculate wheel's speed (RPM)
