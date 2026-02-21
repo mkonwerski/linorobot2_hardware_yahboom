@@ -14,175 +14,256 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
-#define LED_PIN LED_BUILTIN //used for debugging status
+// ============================================================================
+// 1. ROBOT SPECIFICATION
+// Defines the robot chassis type, motor ratings, wheel dimensions, and encoder
+// specifications. These parameters are fundamental for kinematics calculation
+// and odometry tracking.
+// ============================================================================
 
-//uncomment the base you're building
-// #define LINO_BASE DIFFERENTIAL_DRIVE       // 2WD and Tracked robot w/ 2 motors
-#define LINO_BASE SKID_STEER            // 4WD robot
-// #define LINO_BASE MECANUM               // Mecanum drive robot
+// A) Motor direction inversion: true = reverse polarity, false = normal
+#define MOTOR1_INV false
+#define MOTOR2_INV true
+#define MOTOR3_INV false
+#define MOTOR4_INV true
 
-//uncomment the motor driver you're using
-// #define USE_GENERIC_1_IN_MOTOR_DRIVER   // Motor drivers with 1 Direction Pin(INA) and 1 PWM(ENABLE) pin.
-#define USE_BTS7960_MOTOR_DRIVER        // BTS7970 Motor Driver using A4950 (<40V) module or DRV8833 (<10V)
-// #define USE_ESC_MOTOR_DRIVER            // Motor ESC for brushless motors
+// B) Encoder direction inversion: compensate for reverse wiring
+#define MOTOR1_ENCODER_INV true
+#define MOTOR2_ENCODER_INV true
+#define MOTOR3_ENCODER_INV true
+#define MOTOR4_ENCODER_INV true
 
-//uncomment the IMU you're using
-// #define USE_GY85_IMU
-// #define USE_MPU6050_IMU
-// #define USE_MPU9150_IMU
-// #define USE_MPU9250_IMU
-// #define USE_QMI8658_IMU
-// #define USE_HMC5883L_MAG
-// #define USE_AK8963_MAG
-// #define USE_AK8975_MAG
-// #define USE_AK09918_MAG
-// #define USE_QMC5883L_MAG
-// #define MAG_BIAS { 0, 0, 0 }
-// #define IMU_TWEAK {}
-// #define MAG_TWEAK {}
+#define LINO_BASE SKID_STEER            // Choose: DIFFERENTIAL_DRIVE, SKID_STEER, MECANUM
+#define MOTOR_MAX_RPM 150               // Maximum motor RPM at rated voltage
+#define MAX_RPM_RATIO 0.85              // Safety limiter: max RPM allowed = MOTOR_MAX_RPM * MAX_RPM_RATIO
+#define MOTOR_OPERATING_VOLTAGE 12      // Nominal motor operating voltage
+#define MOTOR_POWER_MAX_VOLTAGE 12      // Maximum battery voltage (for PWM scaling)
+#define MOTOR_POWER_MEASURED_VOLTAGE 12 // Current measured voltage (for calibration)
+#define COUNTS_PER_REV1 450             // Encoder ticks per revolution (wheel 1)
+#define COUNTS_PER_REV2 450             // Encoder ticks per revolution (wheel 2)
+#define COUNTS_PER_REV3 450             // Encoder ticks per revolution (wheel 3)
+#define COUNTS_PER_REV4 450             // Encoder ticks per revolution (wheel 4)
+#define WHEEL_DIAMETER 0.0560           // Wheel diameter in meters (used for distance calc)
+#define LR_WHEELS_DISTANCE 0.224        // Distance between left and right wheels (wheelbase)
+#define PWM_BITS 12                     // PWM resolution: 12 bits = 4096 steps (0-4095)
+#define PWM_FREQUENCY 20000             // PWM frequency in Hz (20kHz)
+#define SERVO_BITS 12                   // Servo PWM resolution (if using servo actuators)
+#define SERVO_FREQ 50                   // Standard servo frequency (50Hz)
 
-#define K_P 0.6                             // P constant
-#define K_I 0.8                             // I constant
-#define K_D 0.5                             // D constant
 
-#define ACCEL_COV { 0.01, 0.01, 0.01 }
-#define GYRO_COV { 0.001, 0.001, 0.001 }
-#define ORI_COV { 0.01, 0.01, 0.01 }
-#define MAG_COV { 1e-12, 1e-12, 1e-12 }
-#define POSE_COV { 0.001, 0.001, 0.001, 0.001, 0.001, 0.001 }
-#define TWIST_COV { 0.001, 0.001, 0.001, 0.003, 0.003, 0.003 }
+// ============================================================================
+// 2. CONTROL & MOTOR TUNING
+// PID controller gains for motor speed control. Tune these values based on
+// motor response and desired performance characteristics.
+// ============================================================================
+
+#define K_P 0.6         // Proportional gain (quick response)
+#define K_I 0.8         // Integral gain (steady-state error correction)
+#define K_D 0.5         // Derivative gain (damping, reduces overshoot)
+#define USE_SHORT_BRAKE // Enable short braking mode for faster stopping
 
 /*
-ROBOT ORIENTATION
+ROBOT MOTOR ORIENTATION
          FRONT
     MOTOR1  MOTOR2  (2WD/ACKERMANN)
     MOTOR3  MOTOR4  (4WD/MECANUM)
          BACK
 */
 
-//define your robot' specs here
-#define MOTOR_MAX_RPM 150                   // motor's max RPM
-#define MAX_RPM_RATIO 0.85                  // max RPM allowed for each MAX_RPM_ALLOWED = MOTOR_MAX_RPM * MAX_RPM_RATIO
-#define MOTOR_OPERATING_VOLTAGE 12          // motor's operating voltage (used to calculate max RPM)
-#define MOTOR_POWER_MAX_VOLTAGE 12          // max voltage of the motor's power source (used to calculate max RPM)
-#define MOTOR_POWER_MEASURED_VOLTAGE 12     // current voltage reading of the power connected to the motor (used for calibration)
-#define COUNTS_PER_REV1 450                 // wheel1 encoder's no of ticks per rev
-#define COUNTS_PER_REV2 450                 // wheel2 encoder's no of ticks per rev
-#define COUNTS_PER_REV3 450                 // wheel3 encoder's no of ticks per rev
-#define COUNTS_PER_REV4 450                 // wheel4 encoder's no of ticks per rev
-#define WHEEL_DIAMETER 0.0560               // wheel's diameter in meters
-#define LR_WHEELS_DISTANCE 0.224            // distance between left and right wheels
-#define PWM_BITS 10                         // PWM Resolution of the microcontroller
-#define PWM_FREQUENCY 20000                 // PWM Frequency
-#define SERVO_BITS 12                       // Servo PWM resolution
-#define SERVO_FREQ 50                       // Servo PWM frequency
+// ============================================================================
+// 3. SENSORS & IMU CONFIGURATION
+// Sensor model selection and covariance matrices for sensor fusion (Kalman filter).
+// Lower covariance = higher trust in that sensor measurement.
+// ============================================================================
 
-// INVERT ENCODER COUNTS
-#define MOTOR1_ENCODER_INV false
-#define MOTOR2_ENCODER_INV false
-#define MOTOR3_ENCODER_INV false
-#define MOTOR4_ENCODER_INV false
+#define USE_BTS7960_MOTOR_DRIVER // Motor driver: BTS7960 H-bridge for 4WD
 
-// INVERT MOTOR DIRECTIONS
-#define MOTOR1_INV false
-#define MOTOR2_INV false
-#define MOTOR3_INV false
-#define MOTOR4_INV false
+// Optional IMU configuration (uncomment if using GY-85)
+// #define USE_GY85_IMU
+// #define MAG_BIAS { 0, 0, 0 }
+// #define IMU_TWEAK {}
+// #define MAG_TWEAK {}
 
-// ENCODER PINS
-#define MOTOR1_ENCODER_A 6      //->Zmieniłem
-#define MOTOR1_ENCODER_B 7      //->Zmieniłem
+// Sensor measurement noise covariance (lower = more confident in sensor)
+#define ACCEL_COV {0.01, 0.01, 0.01}                         // Accelerometer noise covariance
+#define GYRO_COV {0.001, 0.001, 0.001}                       // Gyroscope noise covariance
+#define ORI_COV {0.01, 0.01, 0.01}                           // Orientation estimate covariance
+#define MAG_COV {1e-12, 1e-12, 1e-12}                        // Magnetometer covariance
+#define POSE_COV {0.001, 0.001, 0.001, 0.001, 0.001, 0.001}  // Position/orientation covariance
+#define TWIST_COV {0.001, 0.001, 0.001, 0.003, 0.003, 0.003} // Velocity covariance
 
-#define MOTOR2_ENCODER_A 11      //->Zmieniłem
-#define MOTOR2_ENCODER_B 12      //->Zmieniłem
+// ============================================================================
+// 4. GPIO PIN CONFIGURATION
+// Hardware pin assignments for ESP32-S3. Verify these match your PCB schematic.
+// ============================================================================
 
-#define MOTOR3_ENCODER_A 47      //->Zmieniłem
-#define MOTOR3_ENCODER_B 48      //->Zmieniłem
+#define LED_PIN 45    // RGB LED control pin
+#define BUZZER_PIN 46 // Piezo buzzer control pin
+#define TRIG_PIN 35   // Ultrasonic trigger pin
+#define ECHO_PIN 36   // Ultrasonic echo pin
+#define SDA_PIN 40    // I2C data line (IMU, sensors)
+#define SCL_PIN 39    // I2C clock line
+#define BATTERY_PIN 3 // ADC pin for battery voltage measurement
 
-#define MOTOR4_ENCODER_A 1      //->Zmieniłem
-#define MOTOR4_ENCODER_B 2      //->Zmieniłem
+// I2C initialization: configure Wire with custom SDA/SCL pins and 400kHz clock
+#define BOARD_INIT                    \
+    {                                 \
+        Wire.begin(SDA_PIN, SCL_PIN); \
+        Wire.setClock(400000);        \
+    }
+
+// Motor 1 encoder pins (left front)
+#define MOTOR1_ENCODER_A 6
+#define MOTOR1_ENCODER_B 7
+
+// Motor 2 encoder pins (right front)
+#define MOTOR2_ENCODER_A 11
+#define MOTOR2_ENCODER_B 12
+
+// Motor 3 encoder pins (left rear)
+#define MOTOR3_ENCODER_A 47
+#define MOTOR3_ENCODER_B 48
+
+// Motor 4 encoder pins (right rear)
+#define MOTOR4_ENCODER_A 1
+#define MOTOR4_ENCODER_B 2
 
 #ifdef USE_BTS7960_MOTOR_DRIVER
-  #define MOTOR1_PWM -1 //DON'T TOUCH THIS! This is just a placeholder
-  #define MOTOR1_IN_A 4      //->Zmieniłem
-  #define MOTOR1_IN_B 5      //->Zmieniłem
+// BTS7960 requires two control pins per motor (IN_A, IN_B)
+// Motor 1 control pins
+#define MOTOR1_PWM -1 // Placeholder (BTS7960 uses digital pins only)
+#define MOTOR1_IN_A 4 // Motor 1 direction control A
+#define MOTOR1_IN_B 5 // Motor 1 direction control B
 
-  #define MOTOR2_PWM -1 //DON'T TOUCH THIS! This is just a placeholder
-  #define MOTOR2_IN_A 9      //->Zmieniłem
-  #define MOTOR2_IN_B 10      //->Zmieniłem
+// Motor 2 control pins
+#define MOTOR2_PWM -1
+#define MOTOR2_IN_A 9
+#define MOTOR2_IN_B 10
 
-  #define MOTOR3_PWM -1 //DON'T TOUCH THIS! This is just a placeholder
-  #define MOTOR3_IN_A 15      //->Zmieniłem
-  #define MOTOR3_IN_B 16      //->Zmieniłem
+// Motor 3 control pins
+#define MOTOR3_PWM -1
+#define MOTOR3_IN_A 15
+#define MOTOR3_IN_B 16
 
-  #define MOTOR4_PWM -1 //DON'T TOUCH THIS! This is just a placeholder
-  #define MOTOR4_IN_A 13      //->Zmieniłem
-  #define MOTOR4_IN_B 14      //->Zmieniłem
+// Motor 4 control pins
+#define MOTOR4_PWM -1
+#define MOTOR4_IN_A 13
+#define MOTOR4_IN_B 14
 
-  #define PWM_MAX pow(2, PWM_BITS) - 1
-  #define PWM_MIN -PWM_MAX
+// PWM output range (calculated from PWM_BITS)
+#define PWM_MAX pow(2, PWM_BITS) - 1 // 4095 for 12-bit PWM
+#define PWM_MIN -PWM_MAX
 #endif
 
-#define AGENT_IP { 192, 168, 1, 100 }  // eg IP of the desktop computer
-#define AGENT_PORT 8888
-// Enable WiFi with null terminated list of multiple APs SSID and password
-// #define WIFI_AP_LIST {{"WIFI_SSID", "WIFI_PASSWORD"}, {NULL}}
-#define WIFI_MONITOR 2 // min. period to send wifi signal strength to syslog
+// ============================================================================
+// 5. BATTERY MANAGEMENT
+// Battery voltage measurement and protection thresholds. The BATTERY_ADJUST
+// macro converts raw ADC readings to actual battery voltage using the
+// voltage divider formula: V_battery = ADC_raw * multiplier
+// ============================================================================
+
+// Voltage divider: 10kΩ (R13) + 3.3kΩ (R16) resistors
+// Formula: Multiplier = (R13 + R16) / R16 = (10 + 3.3) / 3.3 = 4.03
+#define BATTERY_ADJUST(v) ((v) * (3.3 / 4096 * (10 + 3.3) / 3.3))
+
+#define BATTERY_DIP 0.98 // Alert threshold: 98% of nominal voltage (11.76V for 12V)
+
+// Optional battery monitoring (uncomment to enable)
+// #define BATTERY_CAP 2.0 // Battery capacity in Amp-hours
+// #define BATTERY_MIN 9.0 // Minimum safe voltage (protects LiPo: 3.0V/cell)
+// #define BATTERY_MAX 12.6 // Maximum voltage (LiPo fully charged: 4.2V/cell)
+
+// ============================================================================
+// 6. COMMUNICATION & SERIAL
+// Serial port settings for debug output and data logging.
+// ============================================================================
+
+#define BAUDRATE 921600 // Serial baud rate (ESP32 typically runs at 115200 or 921600)
+
+// ============================================================================
+// 7. ROS NODE CONFIGURATION
+// Micro-ROS node settings, topic prefixes, and control timing parameters.
+// ============================================================================
+
+#define NODE_NAME "YB_board" // ROS node name on the microcontroller
+// #define TOPIC_PREFIX "esp32s3/" // Optional topic prefix (e.g., "/esp32s3/cmd_vel")
+#define CONTROL_TIMER 20 // Control loop period in milliseconds (50Hz = 20ms)
+#define BATTERY_TIMER 2000 // Battery sampling period in milliseconds
+
+// Optional ROS features
+// #define JOINT_STATE_SUBSCRIBER "joint_states" // Subscribe to joint state commands
+
+// ============================================================================
+// 8. NETWORK & COMMUNICATION
+// WiFi, MQTT agent, and logging server configuration.
+// ============================================================================
+
+#define AGENT_IP {192, 168, 1, 100} // ROS 2 agent/middleware IP address
+#define AGENT_PORT 8888             // ROS 2 agent UDP port
+
+// Optional WiFi configuration (uncomment to enable)
+// #define WIFI_AP_LIST {{"SSID_1", "PASSWORD_1"}, {"SSID_2", "PASSWORD_2"}, {NULL}}
+#define WIFI_MONITOR 2 // WiFi signal strength sampling period (seconds)
+
+// Arduino OTA (Over-The-Air) firmware updates
 // #define USE_ARDUINO_OTA
-// #define USE_SYSLOG
-#define SYSLOG_SERVER { 192, 168, 1, 100 }  // eg IP of the desktop computer
-#define SYSLOG_PORT 514
-#define DEVICE_HOSTNAME "esp32s3"
-#define APP_NAME "hardware"
-// #define USE_LIDAR_UDP
-#define LIDAR_RXD 2
-#define LIDAR_SERIAL 1 // uart number
-#define LIDAR_BAUDRATE 230400
-#define LIDAR_SERVER { 192, 168, 1, 100 }  // eg IP of the desktop computer
-#define LIDAR_PORT 8889
-#define BAUDRATE 921600
-#define SDA_PIN 40      //->Zmieniłem
-#define SCL_PIN 39      //->Zmieniłem
-#define NODE_NAME "esp32s3"
-// #define TOPIC_PREFIX "esp32s3/"
-// #define CONTROL_TIMER 20
-// #define BATTERY_TIMER 2000
 
-// battery voltage ADC pin
-#define BATTERY_PIN 3      //->Zmieniłem
-// 3.3V ref, 12 bits ADC, 33k + 10k voltage divider
-// #define USE_ADC_LUT
-#ifdef USE_ADC_LUT
-const int16_t ADC_LUT[4096] = { /* insert adc_calibrate data here */ };
-#define BATTERY_ADJUST(v) (ADC_LUT[v] * (3.3 / 4096 * (33 + 10) / 10 * 1.0))
-#else
-#define BATTERY_ADJUST(v) ((v) * (3.3 / 4096 * (33 + 10) / 10))
-#endif
-// #define USE_INA219
-#define BATTERY_DIP 0.98  // battery voltage drop alert
-// #define BATTERY_CAP 2.0  // battery capacity Ah
-// #define BATTERY_MIN 9.0  // battery minimal voltage
-// #define BATTERY_MAX 12.6 // battery maximum voltage
-#define TRIG_PIN 35      //->Zmieniłem
-#define ECHO_PIN 36      //->Zmieniłem
-#define USE_SHORT_BRAKE // for shorter stopping distance
-// #define WDT_TIMEOUT 60 // Sec
-#define BOARD_INIT { \
-    Wire.begin(SDA_PIN, SCL_PIN); \
-    Wire.setClock(400000); \
-}
+// Syslog remote logging (uncomment to enable)
+// #define USE_SYSLOG
+#define SYSLOG_SERVER {192, 168, 1, 100} // Syslog server IP address
+#define SYSLOG_PORT 514                  // Standard syslog port
+#define DEVICE_HOSTNAME "YB_board"       // Device identifier in logs
+#define APP_NAME "hardware"              // Application name in logs
+
+// LiDAR sensor configuration (optional)
+// #define USE_LIDAR_UDP // Send LiDAR data over UDP instead of serial
+#define LIDAR_RXD 2                     // LiDAR serial RX pin
+#define LIDAR_SERIAL 1                  // UART port number for LiDAR
+#define LIDAR_BAUDRATE 230400           // LiDAR serial baud rate
+#define LIDAR_SERVER {192, 168, 1, 100} // Network server for UDP data
+#define LIDAR_PORT 8889                 // Network port for UDP data
+
+// ============================================================================
+// 9. ADVANCED CONFIGURATION & DEBUGGING
+// Custom initialization hooks, watchdog timers, and error handling macros.
+// ============================================================================
+
+// Watchdog timeout (uncomment to enable hardware watchdog)
+// #define WDT_TIMEOUT 60 // Watchdog timer timeout in seconds
+
+// Custom initialization hook: Execute code after full startup
 // #define BOARD_INIT_LATE {}
+
+// Custom main loop hook: Execute code every iteration (warning: blocks main loop!)
 // #define BOARD_LOOP {}
-// #define JOINT_STATE_SUBSCRIBER "joint_states"
+
+// ============================================================================
+// 10. ERROR HANDLING MACROS
+// Conditional error checking based on logging configuration.
+// ============================================================================
 
 #ifdef USE_SYSLOG
-#define RCCHECK(fn) { rcl_ret_t temp_rc = fn; if((temp_rc != RCL_RET_OK)){ \
-    syslog(LOG_ERR, "%s RCCHECK failed %d", __FUNCTION__, temp_rc); \
-    return false; }}
+// With syslog: Print error details and halt execution
+#define RCCHECK(fn)                                                         \
+    {                                                                       \
+        rcl_ret_t temp_rc = fn;                                             \
+        if ((temp_rc != RCL_RET_OK))                                        \
+        {                                                                   \
+            syslog(LOG_ERR, "%s RCCHECK failed %d", __FUNCTION__, temp_rc); \
+            return false;                                                   \
+        }                                                                   \
+    }
 #else
-#define RCCHECK(fn) { rcl_ret_t temp_rc = fn; if((temp_rc != RCL_RET_OK)){ \
-    flashLED(3); \
-    return false; }} // do not block
+// Without syslog: Flash LED and halt execution silently
+#define RCCHECK(fn)                  \
+    {                                \
+        rcl_ret_t temp_rc = fn;      \
+        if ((temp_rc != RCL_RET_OK)) \
+        {                            \
+            flashLED(3);             \
+            return false;            \
+        }                            \
+    }
 #endif
 
 #endif
