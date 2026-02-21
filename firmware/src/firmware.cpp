@@ -27,6 +27,7 @@
 #include <sensor_msgs/msg/range.h>
 #include <geometry_msgs/msg/twist.h>
 #include <geometry_msgs/msg/vector3.h>
+#include <std_msgs/msg/u_int16.h>
 
 #include "config.h"
 #include "syslog.h"
@@ -46,6 +47,7 @@
 #include "wifis.h"
 #include "ota.h"
 #include "pwm.h"
+#include "buzzer.h"
 
 #ifdef WDT_TIMEOUT
 #include <esp_task_wdt.h>
@@ -125,16 +127,18 @@ static inline void set_microros_net_transports(IPAddress agent_ip, uint16_t agen
 rcl_publisher_t odom_publisher;
 rcl_publisher_t imu_publisher;
 rcl_publisher_t mag_publisher;
-rcl_subscription_t twist_subscriber;
 rcl_publisher_t battery_publisher;
 rcl_publisher_t range_publisher;
+rcl_subscription_t twistSubscriber;
+rcl_subscription_t buzzerSubscriber;
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
 sensor_msgs__msg__MagneticField mag_msg;
-geometry_msgs__msg__Twist twist_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
+geometry_msgs__msg__Twist twist_msg;
+std_msgs__msg__UInt16 buzzerMsg;
 
 rclc_executor_t executor;
 rclc_support_t support;
@@ -153,7 +157,7 @@ enum states
     AGENT_AVAILABLE,
     AGENT_CONNECTED,
     AGENT_DISCONNECTED
-} state;
+} volatile state;
 
 Encoder motor1_encoder(MOTOR1_ENCODER_A, MOTOR1_ENCODER_B, COUNTS_PER_REV1, MOTOR1_ENCODER_INV);
 Encoder motor2_encoder(MOTOR2_ENCODER_A, MOTOR2_ENCODER_B, COUNTS_PER_REV2, MOTOR2_ENCODER_INV);
@@ -309,6 +313,12 @@ void twistCallback(const void *msgin)
     prev_cmd_time = millis();
 }
 
+void buzzerCallback(const void *msgin)
+{
+    const std_msgs__msg__UInt16 *msg = (const std_msgs__msg__UInt16 *)msgin;
+    beepOnTime(msg->data);
+}
+
 #ifdef JOINT_STATE_SUBSCRIBER
 
 rcl_subscription_t joint_subscriber;
@@ -387,6 +397,7 @@ void controlCallback(rcl_timer_t *timer, int64_t last_call_time)
     {
         moveBase();
         publishData();
+        buzzerHandle();
     }
 }
 
@@ -439,7 +450,7 @@ bool createEntities()
 #endif
     // create twist command subscriber
     RCCHECK(rclc_subscription_init_default(
-        &twist_subscriber,
+        &twistSubscriber,
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist),
         TOPIC_PREFIX "cmd_vel"));
@@ -451,6 +462,12 @@ bool createEntities()
         ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, JointState),
         TOPIC_PREFIX JOINT_STATE_SUBSCRIBER));
 #endif
+    // create buzzer command subscriber
+    RCCHECK(rclc_subscription_init_default(
+        &buzzerSubscriber,
+        &node,
+        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, UInt16),
+        TOPIC_PREFIX "buzzer"));
     // create timer for actuating the motors at 50 Hz (1000/20)
     const unsigned int control_timeout = CONTROL_TIMER;
     RCCHECK(rclc_timer_init_default2(
@@ -459,12 +476,18 @@ bool createEntities()
         RCL_MS_TO_NS(control_timeout),
         controlCallback,
         true));
-    RCCHECK(rclc_executor_init(&executor, &support.context, 3, &allocator));
+    RCCHECK(rclc_executor_init(&executor, &support.context, 4, &allocator));
     RCCHECK(rclc_executor_add_subscription(
         &executor,
-        &twist_subscriber,
+        &twistSubscriber,
         &twist_msg,
         &twistCallback,
+        ON_NEW_DATA));
+    RCCHECK(rclc_executor_add_subscription(
+        &executor,
+        &buzzerSubscriber,
+        &buzzerMsg,
+        &buzzerCallback,
         ON_NEW_DATA));
 #ifdef JOINT_STATE_SUBSCRIBER
     RCCHECK(rclc_executor_add_subscription(
@@ -498,13 +521,13 @@ bool destroyEntities()
 #ifdef ECHO_PIN
     RCSOFTCHECK(rcl_publisher_fini(&range_publisher, &node));
 #endif
-    RCSOFTCHECK(rcl_subscription_fini(&twist_subscriber, &node));
+    RCSOFTCHECK(rcl_subscription_fini(&twistSubscriber, &node));
 #ifdef JOINT_STATE_SUBSCRIBER
     RCSOFTCHECK(rcl_subscription_fini(&joint_subscriber, &node));
 #endif
     RCSOFTCHECK(rcl_timer_fini(&control_timer));
     RCSOFTCHECK(rclc_executor_fini(&executor));
-    RCSOFTCHECK(rcl_node_fini(&node))
+    RCSOFTCHECK(rcl_node_fini(&node));
     RCSOFTCHECK(rclc_support_fini(&support));
 
     setLed(HIGH);
@@ -519,6 +542,7 @@ void setup()
 #endif
     Serial.begin(BAUDRATE);
     initLed();
+    buzzerInit();
 #ifdef BOARD_INIT // board specific setup, must include Wire.begin
     BOARD_INIT
 #else
