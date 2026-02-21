@@ -17,5 +17,6 @@
 void setLed(int value);
 int getLed(void);
 void initLed(void);
+void flashLED(int n_times);
 
 #endif

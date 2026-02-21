@@ -187,18 +187,6 @@ Odometry odometry;
 IMU imu;
 MAG mag;
 
-void flashLED(int n_times)
-{
-    for (int i = 0; i < n_times; i++)
-    {
-        setLed(HIGH);
-        delay(150);
-        setLed(LOW);
-        delay(150);
-    }
-    delay(1000);
-}
-
 void fullStop()
 {
     twist_msg.linear.x = 0.0;
@@ -542,7 +530,7 @@ void setup()
 #endif
     Serial.begin(BAUDRATE);
     initLed();
-    buzzerInit();
+     buzzerInit();
 #ifdef BOARD_INIT // board specific setup, must include Wire.begin
     BOARD_INIT
 #else

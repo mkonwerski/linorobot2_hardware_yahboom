@@ -38,3 +38,27 @@ void initLed(void)
     pinMode(LED_PIN, OUTPUT);
 #endif
 }
+
+void flashLED(int n_times)
+{
+    static unsigned long last_toggle = 0;
+    static int flash_count = 0;
+    static bool is_on = false;
+    unsigned long now = millis();
+
+    if (flash_count >= n_times * 2)
+    {
+        last_toggle = now;
+        flash_count = 0;
+        is_on = false;
+        return;
+    }
+
+    if (now - last_toggle >= 150)
+    {
+        is_on = !is_on;
+        setLed(is_on ? HIGH : LOW);
+        last_toggle = now;
+        flash_count++;
+    }
+}
