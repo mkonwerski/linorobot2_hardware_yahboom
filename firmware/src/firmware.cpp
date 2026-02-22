@@ -29,6 +29,7 @@
 #include <geometry_msgs/msg/vector3.h>
 #include <std_msgs/msg/int8.h>
 #include <std_msgs/msg/u_int16.h>
+#include <std_msgs/msg/color_rgba.h>
 
 #include "config.h"
 #include "syslog.h"
@@ -50,6 +51,7 @@
 #include "pwm.h"
 #include "buzzer.h"
 #include "servo.h"
+#include "ledWS2812.h"
 
 #ifdef WDT_TIMEOUT
 #include <esp_task_wdt.h>
@@ -135,6 +137,7 @@ rcl_subscription_t twist_subscriber;
 rcl_subscription_t buzzer_subscriber;
 rcl_subscription_t servo1_subscriber;
 rcl_subscription_t servo2_subscriber;
+rcl_subscription_t WS2812_subscriber;
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
@@ -142,10 +145,11 @@ sensor_msgs__msg__MagneticField mag_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
 geometry_msgs__msg__Twist twist_msg;
-std_msgs__msg__UInt16 buzzer_msg;
+std_msgs__msg__ColorRGBA led_msg;
 std_msgs__msg__Int8 servo_angle_msg;
 std_msgs__msg__Int8 servo1_msg;
 std_msgs__msg__Int8 servo2_msg;
+std_msgs__msg__UInt16 buzzer_msg;
 
 rclc_executor_t executor;
 rclc_support_t support;
@@ -312,6 +316,12 @@ void buzzerCallback(const void *msgin)
 {
     const std_msgs__msg__UInt16 *msg = (const std_msgs__msg__UInt16 *)msgin;
     beepOnTime(msg->data);
+}
+
+void ledCallback(const void *msgin)
+{
+    const std_msgs__msg__ColorRGBA *msg = (const std_msgs__msg__ColorRGBA *)msgin;
+    setLedColor(msg);
 }
 
 void servo1Callback(const void *msgin)
@@ -483,6 +493,14 @@ bool createEntities()
         ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, JointState),
         TOPIC_PREFIX JOINT_STATE_SUBSCRIBER));
 #endif
+#ifdef LED_WS_PIN
+    // create WS2012 command subscriber
+    RCCHECK(rclc_subscription_init_default(
+        &WS2812_subscriber,
+        &node,
+        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, ColorRGBA),
+        TOPIC_PREFIX "led_color"));
+#endif
     // create buzzer command subscriber
     RCCHECK(rclc_subscription_init_default(
         &buzzer_subscriber,
@@ -513,31 +531,43 @@ bool createEntities()
         RCL_MS_TO_NS(control_timeout),
         controlCallback,
         true));
-    RCCHECK(rclc_executor_init(&executor, &support.context, 6, &allocator));
+    RCCHECK(rclc_executor_init(&executor, &support.context, 7, &allocator));
     RCCHECK(rclc_executor_add_subscription(
         &executor,
         &twist_subscriber,
         &twist_msg,
         &twistCallback,
         ON_NEW_DATA));
+#ifdef LED_WS_PIN
+    RCCHECK(rclc_executor_add_subscription(
+        &executor,
+        &WS2812_subscriber,
+        &led_msg,
+        &ledCallback,
+        ON_NEW_DATA));
+#endif
     RCCHECK(rclc_executor_add_subscription(
         &executor,
         &buzzer_subscriber,
         &buzzer_msg,
         &buzzerCallback,
         ON_NEW_DATA));
+#ifdef SERVO_GPIO_S1
     RCCHECK(rclc_executor_add_subscription(
         &executor,
         &servo1_subscriber,
         &servo1_msg,
         &servo1Callback,
         ON_NEW_DATA));
+#endif
+#ifdef SERVO_GPIO_S1
     RCCHECK(rclc_executor_add_subscription(
         &executor,
         &servo2_subscriber,
         &servo2_msg,
         &servo2Callback,
         ON_NEW_DATA));
+#endif
 #ifdef JOINT_STATE_SUBSCRIBER
     RCCHECK(rclc_executor_add_subscription(
         &executor,
@@ -594,6 +624,10 @@ void setup()
     BOARD_INIT
 #else
     Wire.begin();
+#endif
+#ifdef LED_WS_PIN
+    WS2812Init();
+    setLedReadColor();
 #endif
 
 #ifdef WDT_TIMEOUT
@@ -663,6 +697,12 @@ void setup()
     BOARD_INIT_LATE
 #endif
     syslog(LOG_INFO, "%s Ready %lu", __FUNCTION__, millis());
+
+#ifdef LED_WS_PIN
+    setLedGreenColor();
+    delay(1000);
+    setLedClear();
+#endif
 }
 
 void loop()

@@ -241,8 +241,8 @@ ROBOT MOTOR ORIENTATION
 // Parameters for controlling servo motors (e.g., camera gimbal). Adjust pin
 // ============================================================================
 
-#define SERVO_GPIO_S1 8 // ESP32 GPIO8÷
-#define SERVO_GPIO_S2 21  // ESP32 GPIO21
+// #define SERVO_GPIO_S1 8  // ESP32 GPIO8÷
+#define SERVO_GPIO_S2 21 // ESP32 GPIO21
 
 // ===== PWM FREQUENCY =====
 // Standard servo frequency is 50Hz. Change only if using non-standard servos
@@ -257,22 +257,32 @@ ROBOT MOTOR ORIENTATION
 
 // ===== SERVO S1 (PAN) CONFIGURATION =====
 // Pan servo for horizontal camera movement
-#define SERVO_S1_DEF_ANGLE 0       // Default position (center)
-#define SERVO_S1_MIN_ANGLE -90     // Leftmost position for 90-degree servo
-#define SERVO_S1_MAX_ANGLE 55      // Rightmost position for 90-degree servo
+#define SERVO_S1_DEF_ANGLE 0        // Default position (center)
+#define SERVO_S1_MIN_ANGLE -90      // Leftmost position for 90-degree servo
+#define SERVO_S1_MAX_ANGLE 55       // Rightmost position for 90-degree servo
 #define SERVO_S1_INVERT_ANGLE false // Invert angle direction if servo is mounted in reverse
 // #define SERVO_MAX_HD_ANGLE             90     // Maximum Angle for 270-degree serv
 
 // ===== SERVO S2 (TILT) CONFIGURATION =====
 // Tilt servo for vertical camera movement
-#define SERVO_S2_DEF_ANGLE 0   // Default position (looking down)
-#define SERVO_S2_MIN_ANGLE -20 // Lowest position
-#define SERVO_S2_MAX_ANGLE 50  // Highest position
+#define SERVO_S2_DEF_ANGLE 0       // Default position (looking down)
+#define SERVO_S2_MIN_ANGLE -20     // Lowest position
+#define SERVO_S2_MAX_ANGLE 50      // Highest position
 #define SERVO_S2_INVERT_ANGLE true // Invert angle direction if servo is mounted in reverse
 
+// ============================================================================
+// 11. LED WS2812 CONFIGURATION
+// Parameters for controlling WS2812 RGB LEDs (Neopixels). Adjust pin and count.
+// ============================================================================
+
+#define LED_WS_PIN 8
+#define LED_WS_COUNT 6
+#define LED_TYPE WS2812B
+#define COLOR_ORDER GRB
+#define DEFAULT_BRIGHTNESS 128
 
 // ============================================================================
-// 11. ERROR HANDLING MACROS
+// 12. ERROR HANDLING MACROS
 // Conditional error checking based on logging configuration.
 // ============================================================================
 
