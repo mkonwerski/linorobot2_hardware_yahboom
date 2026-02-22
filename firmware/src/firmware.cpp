@@ -27,6 +27,7 @@
 #include <sensor_msgs/msg/range.h>
 #include <geometry_msgs/msg/twist.h>
 #include <geometry_msgs/msg/vector3.h>
+#include <std_msgs/msg/int8.h>
 #include <std_msgs/msg/u_int16.h>
 
 #include "config.h"
@@ -48,6 +49,7 @@
 #include "ota.h"
 #include "pwm.h"
 #include "buzzer.h"
+#include "servo.h"
 
 #ifdef WDT_TIMEOUT
 #include <esp_task_wdt.h>
@@ -129,8 +131,10 @@ rcl_publisher_t imu_publisher;
 rcl_publisher_t mag_publisher;
 rcl_publisher_t battery_publisher;
 rcl_publisher_t range_publisher;
-rcl_subscription_t twistSubscriber;
-rcl_subscription_t buzzerSubscriber;
+rcl_subscription_t twist_subscriber;
+rcl_subscription_t buzzer_subscriber;
+rcl_subscription_t servo1_subscriber;
+rcl_subscription_t servo2_subscriber;
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
@@ -138,7 +142,10 @@ sensor_msgs__msg__MagneticField mag_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
 geometry_msgs__msg__Twist twist_msg;
-std_msgs__msg__UInt16 buzzerMsg;
+std_msgs__msg__UInt16 buzzer_msg;
+std_msgs__msg__Int8 servo_angle_msg;
+std_msgs__msg__Int8 servo1_msg;
+std_msgs__msg__Int8 servo2_msg;
 
 rclc_executor_t executor;
 rclc_support_t support;
@@ -307,6 +314,32 @@ void buzzerCallback(const void *msgin)
     beepOnTime(msg->data);
 }
 
+void servo1Callback(const void *msgin)
+{
+    const std_msgs__msg__Int8 *msg = (const std_msgs__msg__Int8 *)msgin;
+    int8_t angle = msg->data;
+
+    if (angle < SERVO_S1_MIN_ANGLE)
+        angle = SERVO_S1_MIN_ANGLE;
+    if (angle > SERVO_S1_MAX_ANGLE)
+        angle = SERVO_S1_MAX_ANGLE;
+
+    servoSetAngle(SERVO_ID_S1, angle);
+}
+
+void servo2Callback(const void *msgin)
+{
+    const std_msgs__msg__Int8 *msg = (const std_msgs__msg__Int8 *)msgin;
+    int8_t angle = msg->data;
+
+    if (angle < SERVO_S2_MIN_ANGLE)
+        angle = SERVO_S2_MIN_ANGLE;
+    if (angle > SERVO_S2_MAX_ANGLE)
+        angle = SERVO_S2_MAX_ANGLE;
+
+    servoSetAngle(SERVO_ID_S2, angle);
+}
+
 #ifdef JOINT_STATE_SUBSCRIBER
 
 rcl_subscription_t joint_subscriber;
@@ -438,7 +471,7 @@ bool createEntities()
 #endif
     // create twist command subscriber
     RCCHECK(rclc_subscription_init_default(
-        &twistSubscriber,
+        &twist_subscriber,
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(geometry_msgs, msg, Twist),
         TOPIC_PREFIX "cmd_vel"));
@@ -452,10 +485,26 @@ bool createEntities()
 #endif
     // create buzzer command subscriber
     RCCHECK(rclc_subscription_init_default(
-        &buzzerSubscriber,
+        &buzzer_subscriber,
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, UInt16),
         TOPIC_PREFIX "buzzer"));
+    // create Servo1 command subscriber
+#ifdef SERVO_GPIO_S1
+    RCCHECK(rclc_subscription_init_default(
+        &servo1_subscriber,
+        &node,
+        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int8),
+        "/servo1"));
+#endif
+    // create Servo2 command subscriber
+#ifdef SERVO_GPIO_S2
+    RCCHECK(rclc_subscription_init_default(
+        &servo2_subscriber,
+        &node,
+        ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, Int8),
+        "/servo2"));
+#endif
     // create timer for actuating the motors at 50 Hz (1000/20)
     const unsigned int control_timeout = CONTROL_TIMER;
     RCCHECK(rclc_timer_init_default2(
@@ -464,18 +513,30 @@ bool createEntities()
         RCL_MS_TO_NS(control_timeout),
         controlCallback,
         true));
-    RCCHECK(rclc_executor_init(&executor, &support.context, 4, &allocator));
+    RCCHECK(rclc_executor_init(&executor, &support.context, 6, &allocator));
     RCCHECK(rclc_executor_add_subscription(
         &executor,
-        &twistSubscriber,
+        &twist_subscriber,
         &twist_msg,
         &twistCallback,
         ON_NEW_DATA));
     RCCHECK(rclc_executor_add_subscription(
         &executor,
-        &buzzerSubscriber,
-        &buzzerMsg,
+        &buzzer_subscriber,
+        &buzzer_msg,
         &buzzerCallback,
+        ON_NEW_DATA));
+    RCCHECK(rclc_executor_add_subscription(
+        &executor,
+        &servo1_subscriber,
+        &servo1_msg,
+        &servo1Callback,
+        ON_NEW_DATA));
+    RCCHECK(rclc_executor_add_subscription(
+        &executor,
+        &servo2_subscriber,
+        &servo2_msg,
+        &servo2Callback,
         ON_NEW_DATA));
 #ifdef JOINT_STATE_SUBSCRIBER
     RCCHECK(rclc_executor_add_subscription(
@@ -509,7 +570,7 @@ bool destroyEntities()
 #ifdef ECHO_PIN
     RCSOFTCHECK(rcl_publisher_fini(&range_publisher, &node));
 #endif
-    RCSOFTCHECK(rcl_subscription_fini(&twistSubscriber, &node));
+    RCSOFTCHECK(rcl_subscription_fini(&twist_subscriber, &node));
 #ifdef JOINT_STATE_SUBSCRIBER
     RCSOFTCHECK(rcl_subscription_fini(&joint_subscriber, &node));
 #endif
@@ -529,8 +590,6 @@ void setup()
     Serial.setRxBufferSize(1024);
 #endif
     Serial.begin(BAUDRATE);
-    initLed();
-     buzzerInit();
 #ifdef BOARD_INIT // board specific setup, must include Wire.begin
     BOARD_INIT
 #else
@@ -545,6 +604,9 @@ void setup()
     initOta();
     i2cdetect(); // default range from 0x03 to 0x77
     initPwm();
+    initLed();
+    buzzerInit();
+    servoInit(); // Initialize servos
     motor1_controller.begin();
     motor2_controller.begin();
     motor3_controller.begin();

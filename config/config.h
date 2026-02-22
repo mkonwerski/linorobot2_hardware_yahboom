@@ -50,7 +50,6 @@
 #define SERVO_BITS 12                   // Servo PWM resolution (if using servo actuators)
 #define SERVO_FREQ 50                   // Standard servo frequency (50Hz)
 
-
 // ============================================================================
 // 2. CONTROL & MOTOR TUNING
 // PID controller gains for motor speed control. Tune these values based on
@@ -187,7 +186,7 @@ ROBOT MOTOR ORIENTATION
 
 #define NODE_NAME "YB_board" // ROS node name on the microcontroller
 // #define TOPIC_PREFIX "esp32s3/" // Optional topic prefix (e.g., "/esp32s3/cmd_vel")
-#define CONTROL_TIMER 20 // Control loop period in milliseconds (50Hz = 20ms)
+#define CONTROL_TIMER 20   // Control loop period in milliseconds (50Hz = 20ms)
 #define BATTERY_TIMER 2000 // Battery sampling period in milliseconds
 
 // Optional ROS features
@@ -238,7 +237,42 @@ ROBOT MOTOR ORIENTATION
 // #define BOARD_LOOP {}
 
 // ============================================================================
-// 10. ERROR HANDLING MACROS
+// 10. Servo Configuration
+// Parameters for controlling servo motors (e.g., camera gimbal). Adjust pin
+// ============================================================================
+
+#define SERVO_GPIO_S1 8 // ESP32 GPIO8÷
+#define SERVO_GPIO_S2 21  // ESP32 GPIO21
+
+// ===== PWM FREQUENCY =====
+// Standard servo frequency is 50Hz. Change only if using non-standard servos
+#define SERVO_FREQUENCY_HZ 50
+
+// ===== PWM PULSE WIDTH LIMITS =====
+// These are standard servo pulse width values
+// Min 500µs = -90°, Max 2500µs = 90°
+// Some servos may have slightly different ranges (e.g., 1000-2000)
+#define SERVO_MIN_PULSEWIDTH_US 500
+#define SERVO_MAX_PULSEWIDTH_US 2500
+
+// ===== SERVO S1 (PAN) CONFIGURATION =====
+// Pan servo for horizontal camera movement
+#define SERVO_S1_DEF_ANGLE 0       // Default position (center)
+#define SERVO_S1_MIN_ANGLE -90     // Leftmost position for 90-degree servo
+#define SERVO_S1_MAX_ANGLE 55      // Rightmost position for 90-degree servo
+#define SERVO_S1_INVERT_ANGLE false // Invert angle direction if servo is mounted in reverse
+// #define SERVO_MAX_HD_ANGLE             90     // Maximum Angle for 270-degree serv
+
+// ===== SERVO S2 (TILT) CONFIGURATION =====
+// Tilt servo for vertical camera movement
+#define SERVO_S2_DEF_ANGLE 0   // Default position (looking down)
+#define SERVO_S2_MIN_ANGLE -20 // Lowest position
+#define SERVO_S2_MAX_ANGLE 50  // Highest position
+#define SERVO_S2_INVERT_ANGLE true // Invert angle direction if servo is mounted in reverse
+
+
+// ============================================================================
+// 11. ERROR HANDLING MACROS
 // Conditional error checking based on logging configuration.
 // ============================================================================
 
