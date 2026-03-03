@@ -30,6 +30,7 @@
 #include <std_msgs/msg/int8.h>
 #include <std_msgs/msg/u_int16.h>
 #include <std_msgs/msg/color_rgba.h>
+#include <rmw_microros/rmw_microros.h>
 
 #include "config.h"
 #include "syslog.h"
@@ -50,6 +51,7 @@
 #include "ota.h"
 #include "pwm.h"
 #include "buzzer.h"
+#include "alarm.h"
 #include "servo.h"
 #include "ledWS2812.h"
 
@@ -408,10 +410,30 @@ void publishData()
     if (skip_dip)
         skip_dip--;
 #endif
-    battery_msg.voltage = prev_voltage = battery_msg.voltage * 0.01 + prev_voltage * 0.99;
+    battery_msg.voltage = prev_voltage = battery_msg.voltage * 0.1 + prev_voltage * 0.9;
+    static bool low_battery_active = false;
     EXECUTE_EVERY_N_MS(BATTERY_TIMER, {
         getBatteryPercentage(&battery_msg);
-        RCSOFTCHECK(rcl_publish(&battery_publisher, &battery_msg, NULL)) });
+        if (!isnan(battery_msg.percentage))
+        {
+            if (battery_msg.percentage < 0.10f)
+            {
+                fullStop();
+                alarmSet(ALARM_ERROR);
+            }
+            else if (!low_battery_active && battery_msg.percentage < 0.15f)
+            {
+                alarmSet(ALARM_LOW_BATTERY);
+                low_battery_active = true;
+            }
+            else if (low_battery_active && battery_msg.percentage > 0.20f)
+            {
+                low_battery_active = false;
+            }
+        }
+        RCSOFTCHECK(rcl_publish(&battery_publisher, &battery_msg, NULL));
+    });
+
 #ifdef ECHO_PIN
     EXECUTE_EVERY_N_MS(RANGE_TIMER, {
         range_msg = getRange();
@@ -429,6 +451,7 @@ void controlCallback(rcl_timer_t *timer, int64_t last_call_time)
         moveBase();
         publishData();
         buzzerHandle();
+        alarmHandle();
     }
 }
 
@@ -717,6 +740,7 @@ void loop()
         state = (true == createEntities()) ? AGENT_CONNECTED : WAITING_AGENT;
         if (state == WAITING_AGENT)
         {
+            alarmSet(ALARM_NONE);
             destroyEntities();
         }
         break;
@@ -730,6 +754,7 @@ void loop()
     case AGENT_DISCONNECTED:
         syslog(LOG_INFO, "%s agent disconnected %lu", __FUNCTION__, millis());
         fullStop();
+        alarmSet(ALARM_ROS_LOST);
         destroyEntities();
         state = WAITING_AGENT;
         break;

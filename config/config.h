@@ -168,9 +168,9 @@ ROBOT MOTOR ORIENTATION
 #define BATTERY_DIP 0.98 // Alert threshold: 98% of nominal voltage (11.76V for 12V)
 
 // Optional battery monitoring (uncomment to enable)
-// #define BATTERY_CAP 2.0 // Battery capacity in Amp-hours
-// #define BATTERY_MIN 9.0 // Minimum safe voltage (protects LiPo: 3.0V/cell)
-// #define BATTERY_MAX 12.6 // Maximum voltage (LiPo fully charged: 4.2V/cell)
+#define BATTERY_CAP 1.86 // Battery capacity in Amp-hours
+#define BATTERY_MIN 6.0  // Minimum safe voltage (protects LiPo: 3.0V/cell)
+#define BATTERY_MAX 8.4  // Maximum voltage (LiPo fully charged: 4.2V/cell)
 
 // ============================================================================
 // 6. COMMUNICATION & SERIAL
