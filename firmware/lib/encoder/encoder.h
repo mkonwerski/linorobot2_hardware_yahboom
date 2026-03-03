@@ -25,69 +25,95 @@
  * THE SOFTWARE.
  */
 
-#ifndef Encoder_h_
-#define Encoder_h_
+#ifndef ENCODER_H_
+#define ENCODER_H_
+
 #include "Arduino.h"
-#include <ESP32Encoder.h>
+#include "driver/pcnt.h"
 
 class Encoder
 {
 private:
-	int counts_per_rev_ = -1;
-	ESP32Encoder encoder_;
-	uint32_t prev_update_time_;
-	int64_t prev_encoder_ticks_;
+    static int next_unit;
+    pcnt_unit_t unit_;
+    int counts_per_rev_;
+    int16_t last_count_ = 0;
+    uint32_t last_time_us_ = 0;
 
 public:
-	Encoder(int pin1, int pin2, int counts_per_rev, bool invert = false)
-	{
-		int temp_pin = pin1;
-		if (pin1 < 0 || pin2 < 0)
-			return; // unused encoder
-		if (invert)
-		{
-			pin1 = pin2;
-			pin2 = temp_pin;
-		}
-		counts_per_rev_ = counts_per_rev;
-		encoder_.attachHalfQuad(pin1, pin2);
+    Encoder(int pinA, int pinB, int counts_per_rev, bool invert = false)
+    {
+        counts_per_rev_ = counts_per_rev;
 
-		prev_update_time_ = micros();
-		prev_encoder_ticks_ = encoder_.getCount();
-	}
-	float getRPM()
-	{
-		if (counts_per_rev_ < 0)
-			return 0.0;
-		int64_t encoder_ticks = encoder_.getCount();
-		// this function calculates the motor's RPM based on encoder ticks and delta time
-		uint32_t current_time = micros();
-		uint32_t dt = current_time - prev_update_time_;
-		if (dt == 0)
-			return 0.0;
+        if (invert)
+            std::swap(pinA, pinB);
 
-		// convert time from microseconds to minutes
-		double dtm = (double)dt / 60000000.0;
-		int64_t delta_ticks = encoder_ticks - prev_encoder_ticks_;
+        unit_ = (pcnt_unit_t)next_unit;
+        next_unit++;
 
-		// calculate wheel's speed (RPM)
-		prev_update_time_ = current_time;
-		prev_encoder_ticks_ = encoder_ticks;
+        if (next_unit > PCNT_UNIT_3)
+            next_unit = PCNT_UNIT_3;
 
-		return (((double)delta_ticks / counts_per_rev_) / dtm);
-	}
-	inline int32_t read()
-	{
-		if (counts_per_rev_ < 0)
-			return 0;
-		return encoder_.getCount();
-	}
-	inline void write(int32_t p)
-	{
-		if (counts_per_rev_ < 0)
-			return;
-		encoder_.setCount(p);
-	}
+        pcnt_config_t pcnt_config = {};
+        pcnt_config.pulse_gpio_num = pinA;
+        pcnt_config.ctrl_gpio_num = pinB;
+        pcnt_config.unit = unit_;
+        pcnt_config.channel = PCNT_CHANNEL_0;
+
+        pcnt_config.pos_mode = PCNT_COUNT_INC;
+        pcnt_config.neg_mode = PCNT_COUNT_DEC;
+        pcnt_config.lctrl_mode = PCNT_MODE_KEEP;
+        pcnt_config.hctrl_mode = PCNT_MODE_REVERSE;
+
+        pcnt_config.counter_h_lim = 32767;
+        pcnt_config.counter_l_lim = -32768;
+
+        pcnt_unit_config(&pcnt_config);
+
+        pcnt_set_filter_value(unit_, 100);
+        pcnt_filter_enable(unit_);
+
+        pcnt_counter_pause(unit_);
+        pcnt_counter_clear(unit_);
+        pcnt_counter_resume(unit_);
+
+        last_time_us_ = micros();
+        pcnt_get_counter_value(unit_, &last_count_);
+    }
+
+    float getRPM()
+    {
+        int16_t count;
+        pcnt_get_counter_value(unit_, &count);
+
+        uint32_t now = micros();
+        uint32_t dt = now - last_time_us_;
+        if (dt == 0)
+            return 0;
+
+        int16_t delta = count - last_count_;
+        last_count_ = count;
+        last_time_us_ = now;
+
+        double dt_min = dt / 60000000.0;
+        return (delta / (double)counts_per_rev_) / dt_min;
+    }
+
+    int32_t read()
+    {
+        int16_t count;
+        pcnt_get_counter_value(unit_, &count);
+        return count;
+    }
+
+    void write(int32_t value)
+    {
+        pcnt_counter_pause(unit_);
+        pcnt_counter_clear(unit_);
+        pcnt_counter_resume(unit_);
+    }
 };
+
+int Encoder::next_unit = 0;
 
 #endif

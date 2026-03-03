@@ -40,7 +40,6 @@
 #include "pid.h"
 #include "odometry.h"
 #include "imu.h"
-#include "mag.h"
 #define ENCODER_USE_INTERRUPTS
 #define ENCODER_OPTIMIZE_INTERRUPTS
 #include "encoder.h"
@@ -132,7 +131,6 @@ static inline void set_microros_net_transports(IPAddress agent_ip, uint16_t agen
 
 rcl_publisher_t odom_publisher;
 rcl_publisher_t imu_publisher;
-rcl_publisher_t mag_publisher;
 rcl_publisher_t battery_publisher;
 rcl_publisher_t range_publisher;
 rcl_subscription_t twist_subscriber;
@@ -143,7 +141,6 @@ rcl_subscription_t WS2812_subscriber;
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
-sensor_msgs__msg__MagneticField mag_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
 geometry_msgs__msg__Twist twist_msg;
@@ -198,7 +195,6 @@ Kinematics kinematics(
 
 Odometry odometry;
 IMU imu;
-MAG mag;
 
 void fullStop()
 {
@@ -368,16 +364,6 @@ void publishData()
     static unsigned skip_dip = 0;
     odom_msg = odometry.getData();
     imu_msg = imu.getData();
-#ifdef USE_FAKE_IMU
-    imu_msg.angular_velocity.z = odom_msg.twist.twist.angular.z;
-#endif
-    mag_msg = mag.getData();
-#ifdef MAG_BIAS
-    const float mag_bias[3] = MAG_BIAS;
-    mag_msg.magnetic_field.x -= mag_bias[0];
-    mag_msg.magnetic_field.y -= mag_bias[1];
-    mag_msg.magnetic_field.z -= mag_bias[2];
-#endif
 
     struct timespec time_stamp = getTime();
 
@@ -387,15 +373,7 @@ void publishData()
     imu_msg.header.stamp.sec = time_stamp.tv_sec;
     imu_msg.header.stamp.nanosec = time_stamp.tv_nsec;
 
-#ifndef USE_FAKE_MAG
-    mag_msg.header.stamp.sec = time_stamp.tv_sec;
-    mag_msg.header.stamp.nanosec = time_stamp.tv_nsec;
-#endif
-
     RCSOFTCHECK(rcl_publish(&imu_publisher, &imu_msg, NULL));
-#ifndef USE_FAKE_MAG
-    RCSOFTCHECK(rcl_publish(&mag_publisher, &mag_msg, NULL));
-#endif
     RCSOFTCHECK(rcl_publish(&odom_publisher, &odom_msg, NULL));
     battery_msg = getBattery();
     battery_msg.header.stamp.sec = time_stamp.tv_sec;
@@ -474,20 +452,7 @@ bool createEntities()
         &imu_publisher,
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Imu),
-    // if we have magnetomter, use imu/data_raw for madgwick filter
-#ifndef USE_FAKE_MAG
-        TOPIC_PREFIX "imu/data_raw"
-#else
-        TOPIC_PREFIX "imu/data"
-#endif
-        ));
-#ifndef USE_FAKE_MAG
-    RCCHECK(rclc_publisher_init_default(
-        &mag_publisher,
-        &node,
-        ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, MagneticField),
-        TOPIC_PREFIX "imu/mag"));
-#endif
+        TOPIC_PREFIX "imu/data"));
     // create battery pyblisher
     RCCHECK(rclc_publisher_init_default(
         &battery_publisher,
@@ -530,7 +495,7 @@ bool createEntities()
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(std_msgs, msg, UInt16),
         TOPIC_PREFIX "buzzer"));
-    // create Servo1 command subscriber
+// create Servo1 command subscriber
 #ifdef SERVO_GPIO_S1
     RCCHECK(rclc_subscription_init_default(
         &servo1_subscriber,
@@ -617,9 +582,6 @@ bool destroyEntities()
     RCSOFTCHECK(rcl_publisher_fini(&odom_publisher, &node));
     RCSOFTCHECK(rcl_publisher_fini(&imu_publisher, &node));
     RCSOFTCHECK(rcl_publisher_fini(&battery_publisher, &node));
-#ifndef USE_FAKE_MAG
-    RCSOFTCHECK(rcl_publisher_fini(&mag_publisher, &node));
-#endif
 #ifdef ECHO_PIN
     RCSOFTCHECK(rcl_publisher_fini(&range_publisher, &node));
 #endif
@@ -663,6 +625,7 @@ void setup()
     initPwm();
     initLed();
     buzzerInit();
+    alarmSet(ALARM_START);
     servoInit(); // Initialize servos
     motor1_controller.begin();
     motor2_controller.begin();
@@ -680,18 +643,7 @@ void setup()
             runOta();
         }
     }
-    bool mag_ok = mag.init();
-    if (!mag_ok) // take IMU failure as fatal
-    {
-        Serial.println("MAG init failed");
-        syslog(LOG_INFO, "%s MAG init failed %lu", __FUNCTION__, millis());
-        while (1)
-        {
-            flashLED(4); // flash 4 times
-            runWifis();
-            runOta();
-        }
-    }
+
     initBattery();
     initRange();
     initLidar(); // after wifi connected

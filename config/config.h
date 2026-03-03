@@ -28,10 +28,10 @@
 #define MOTOR4_INV true
 
 // B) Encoder direction inversion: compensate for reverse wiring
-#define MOTOR1_ENCODER_INV true
-#define MOTOR2_ENCODER_INV true
-#define MOTOR3_ENCODER_INV true
-#define MOTOR4_ENCODER_INV true
+#define MOTOR1_ENCODER_INV false
+#define MOTOR2_ENCODER_INV false
+#define MOTOR3_ENCODER_INV false
+#define MOTOR4_ENCODER_INV false
 
 #define LINO_BASE SKID_STEER            // Choose: DIFFERENTIAL_DRIVE, SKID_STEER, MECANUM
 #define MOTOR_MAX_RPM 150               // Maximum motor RPM at rated voltage
@@ -45,7 +45,7 @@
 #define COUNTS_PER_REV4 450             // Encoder ticks per revolution (wheel 4)
 #define WHEEL_DIAMETER 0.0560           // Wheel diameter in meters (used for distance calc)
 #define LR_WHEELS_DISTANCE 0.224        // Distance between left and right wheels (wheelbase)
-#define PWM_BITS 12                     // PWM resolution: 12 bits = 4096 steps (0-4095)
+#define PWM_BITS 10                     // PWM resolution: 12 bits = 4096 steps (0-4095)
 #define PWM_FREQUENCY 20000             // PWM frequency in Hz (20kHz)
 #define SERVO_BITS 12                   // Servo PWM resolution (if using servo actuators)
 #define SERVO_FREQ 50                   // Standard servo frequency (50Hz)

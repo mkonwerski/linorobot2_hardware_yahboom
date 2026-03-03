@@ -15,12 +15,63 @@
 #ifndef IMU_CONFIG_H
 #define IMU_CONFIG_H
 
-// include the header of your new driver here similar to default_imu.h
-#include "default_imu.h"
+#define IMU ICM42670IMU
 
-#ifndef IMU
-#define USE_FAKE_IMU
-#define IMU FakeIMU
-#endif
+#include "imu_interface.h"
+#include <Wire.h>
+#include <ICM42670P.h>
+#include <config.h>
+
+class ICM42670IMU : public IMUInterface
+{
+private:
+    ICM42670 *imu_;
+    inv_imu_sensor_event_t evt_;
+
+    geometry_msgs__msg__Vector3 accel_;
+    geometry_msgs__msg__Vector3 gyro_;
+
+    const float deg_to_rad_ = 0.01745329251;
+
+public:
+    ICM42670IMU()
+    {
+        imu_ = nullptr;
+    }
+
+    bool startSensor() override
+    {
+        Wire.begin(SDA_PIN, SCL_PIN);
+        imu_ = new ICM42670(Wire, false, 400000);
+        int status = imu_->begin();
+        if (status != 0)
+            return false;
+
+        imu_->startAccel(100, 16);
+        imu_->startGyro(100, 2000);
+        delay(100);
+        return true;
+    }
+
+    geometry_msgs__msg__Vector3 readAccelerometer() override
+    {
+        imu_->getDataFromRegisters(evt_);
+        float accel_scale = 16.0 / 32768.0;
+        accel_.x = evt_.accel[0] * accel_scale * g_to_accel_;
+        accel_.y = evt_.accel[1] * accel_scale * g_to_accel_;
+        accel_.z = evt_.accel[2] * accel_scale * g_to_accel_;
+
+        return accel_;
+    }
+
+    geometry_msgs__msg__Vector3 readGyroscope() override
+    {
+        imu_->getDataFromRegisters(evt_);
+        gyro_.x = evt_.gyro[0] * deg_to_rad_ - gyro_cal_.x;
+        gyro_.y = evt_.gyro[1] * deg_to_rad_ - gyro_cal_.y;
+        gyro_.z = evt_.gyro[2] * deg_to_rad_ - gyro_cal_.z;
+        return gyro_;
+    }
+};
 
 #endif
