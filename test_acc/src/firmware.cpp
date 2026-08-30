@@ -18,7 +18,6 @@
 
 #include <nav_msgs/msg/odometry.h>
 #include <sensor_msgs/msg/imu.h>
-#include <sensor_msgs/msg/magnetic_field.h>
 #include <sensor_msgs/msg/battery_state.h>
 #include <sensor_msgs/msg/range.h>
 #include <geometry_msgs/msg/twist.h>
@@ -31,7 +30,6 @@
 #include "pid.h"
 #include "odometry.h"
 #include "imu.h"
-#include "mag.h"
 #define ENCODER_USE_INTERRUPTS
 #define ENCODER_OPTIMIZE_INTERRUPTS
 #include "encoder.h"
@@ -45,7 +43,6 @@
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
-sensor_msgs__msg__MagneticField mag_msg;
 geometry_msgs__msg__Twist twist_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
@@ -100,7 +97,6 @@ Kinematics kinematics(
 
 Odometry odometry;
 IMU imu;
-MAG mag;
 unsigned total_motors = 4;
 
 void setup()
@@ -117,7 +113,6 @@ void setup()
     initWifis();
 
     imu.init();
-    mag.init();
     initBattery();
     initRange();
 
