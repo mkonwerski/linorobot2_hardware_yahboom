@@ -194,11 +194,9 @@ ROBOT MOTOR ORIENTATION
 
 // ============================================================================
 // 8. NETWORK & COMMUNICATION
-// WiFi, MQTT agent, and logging server configuration.
+// WiFi and logging server configuration. ROS 2 agent communication is
+// USB/serial only — there is no WiFi transport for micro-ROS.
 // ============================================================================
-
-#define AGENT_IP {192, 168, 1, 100} // ROS 2 agent/middleware IP address
-#define AGENT_PORT 8888             // ROS 2 agent UDP port
 
 // Optional WiFi configuration (uncomment to enable)
 // #define WIFI_AP_LIST {{"SSID_1", "PASSWORD_1"}, {"SSID_2", "PASSWORD_2"}, {NULL}}

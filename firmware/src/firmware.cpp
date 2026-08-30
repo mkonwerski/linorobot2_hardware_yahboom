@@ -58,24 +58,6 @@
 #include "servo.h"
 #include "ledWS2812.h"
 
-#ifdef MICRO_ROS_TRANSPORT_ARDUINO_WIFI
-// remove wifi initialization code from wifi transport
-static inline void set_microros_net_transports(IPAddress agent_ip, uint16_t agent_port)
-{
-    static struct micro_ros_agent_locator locator;
-    locator.address = agent_ip;
-    locator.port = agent_port;
-
-    rmw_uros_set_custom_transport(
-        false,
-        (void *)&locator,
-        platformio_transport_open,
-        platformio_transport_close,
-        platformio_transport_write,
-        platformio_transport_read);
-}
-#endif
-
 #ifndef BAUDRATE
 #define BAUDRATE 921600
 #endif
@@ -622,7 +604,7 @@ void setup()
     esp_task_wdt_init(WDT_TIMEOUT, true); // enable panic so ESP32 restarts
     esp_task_wdt_add(NULL);               // add current thread to WDT watch
 #endif
-    bool wifi_connected = initWifis();
+    initWifis();
     i2cdetect(); // default range from 0x03 to 0x77
     initPwm();
     initLed();
@@ -665,20 +647,7 @@ void setup()
     syslog(LOG_INFO, "%s %lu allocate msg %d", __FUNCTION__, millis(), success);
 #endif
 
-#ifdef MICRO_ROS_TRANSPORT_ARDUINO_WIFI
-    while (!wifi_connected) // this transport cannot work without a WiFi link
-    {
-        Serial.println("WiFi not connected, retrying before starting micro-ROS transport");
-        syslog(LOG_ERR, "%s WiFi required for MICRO_ROS_TRANSPORT_ARDUINO_WIFI, retrying", __FUNCTION__);
-        flashLED(4); // flash 4 times
-        WDT_RESET();
-        delay(1);
-        wifi_connected = initWifis();
-    }
-    set_microros_net_transports(AGENT_IP, AGENT_PORT);
-#else
     set_microros_serial_transports(Serial);
-#endif
 
 #ifdef BOARD_INIT_LATE // board specific setup
     BOARD_INIT_LATE
