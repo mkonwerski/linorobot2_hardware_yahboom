@@ -15,90 +15,24 @@
 #ifndef DEFAULT_MOTOR
 #define DEFAULT_MOTOR
 
-#include <Arduino.h>
-#include "config.h"
-#include "pwm.h"
-
 class Motor
 {
+public:
+    Motor(float pwm_frequency, int pwm_bits, bool invert, int in_a_pin, int in_b_pin);
+    void begin();
+    void brake();
+    void spin(int pwm);
+
 private:
+    void forward(int pwm);
+    void reverse(int pwm);
+
     bool invert_;
     int in_a_pin_;
     int in_b_pin_;
     int pwm_bits_;
     int pwm_max_;
     float pwm_frequency_;
-
-    void forward(int pwm)
-    {
-        if (in_a_pin_ < 0)
-            return;
-#ifdef USE_SHORT_BRAKE
-        setPwm(in_a_pin_, pwm_max_ - abs(pwm));
-        setPwm(in_b_pin_, pwm_max_); // short brake
-#else
-        setPwm(in_a_pin_, 0);
-        setPwm(in_b_pin_, abs(pwm));
-#endif
-    }
-
-    void reverse(int pwm)
-    {
-        if (in_a_pin_ < 0)
-            return;
-#ifdef USE_SHORT_BRAKE
-        setPwm(in_b_pin_, pwm_max_ - abs(pwm));
-        setPwm(in_a_pin_, pwm_max_); // short brake
-#else
-        setPwm(in_b_pin_, 0);
-        setPwm(in_a_pin_, abs(pwm));
-#endif
-    }
-
-public:
-    Motor(float pwm_frequency, int pwm_bits, bool invert, int in_a_pin, int in_b_pin) : invert_(invert),
-                                                                                         pwm_frequency_(pwm_frequency),
-                                                                                         pwm_bits_(pwm_bits),
-                                                                                         in_a_pin_(in_a_pin),
-                                                                                         in_b_pin_(in_b_pin) {}
-
-    void begin()
-    {
-        if (in_a_pin_ < 0)
-            return;
-        pwm_max_ = (1 << pwm_bits_) - 1;
-        setupPwm(in_a_pin_, pwm_frequency_, pwm_bits_);
-        setupPwm(in_b_pin_, pwm_frequency_, pwm_bits_);
-        // ensure that the motor is in neutral state during bootup
-        setPwm(in_a_pin_, 0);
-        setPwm(in_b_pin_, 0);
-    }
-
-    void brake()
-    {
-        if (in_a_pin_ < 0)
-            return;
-#ifdef USE_SHORT_BRAKE
-        setPwm(in_a_pin_, pwm_max_);
-        setPwm(in_b_pin_, pwm_max_); // short brake
-#else
-        setPwm(in_b_pin_, 0);
-        setPwm(in_a_pin_, 0);
-#endif
-    }
-
-    void spin(int pwm)
-    {
-        if (invert_)
-            pwm *= -1;
-
-        if (pwm > 0)
-            forward(pwm);
-        else if (pwm < 0)
-            reverse(pwm);
-        else
-            brake();
-    }
 };
 
 #endif
