@@ -93,7 +93,6 @@ void servoSetAngle(servo_id_t id, int8_t angle)
 #ifdef SERVO_GPIO_S2
         requested = constrain(requested, SERVO_S2_MIN_ANGLE, SERVO_S2_MAX_ANGLE);
         actual = SERVO_S2_INVERT_ANGLE ? -requested : requested;
-        actual = constrain(actual, SERVO_S2_MIN_ANGLE, SERVO_S2_MAX_ANGLE);
 
         uint32_t pulse = Servo_Angle_To_Microseconds(actual);
 

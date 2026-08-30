@@ -549,7 +549,7 @@ void setup()
 {
     Serial.setRxBufferSize(1024);
     Serial.begin(BAUDRATE);
-    BOARD_INIT // I2C init with this board's SDA/SCL pins, see config.h
+    BOARD_INIT
 #ifdef LED_WS_PIN
     WS2812Init();
     setLedReadColor();
@@ -560,12 +560,12 @@ void setup()
     esp_task_wdt_add(NULL);               // add current thread to WDT watch
 #endif
     initWifis();
-    i2cdetect(); // default range from 0x03 to 0x77
+    i2cdetect();
     initPwm();
     initLed();
     buzzerInit();
     alarmSet(ALARM_START);
-    servoInit(); // Initialize servos
+    servoInit();
     motor1_controller.begin();
     motor2_controller.begin();
     motor3_controller.begin();
@@ -586,7 +586,7 @@ void setup()
 
     initBattery();
     initRange();
-    initLidar(); // after wifi connected
+    initLidar();
     battery_msg = getBattery();
     prev_voltage = battery_msg.voltage;
 #ifdef JOINT_STATE_SUBSCRIBER

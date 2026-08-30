@@ -71,12 +71,12 @@ void loop() {
     Serial.printf("ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f\n"
 	   " BAT %5.2fV RANGE %5.2fm\n",
 	   imu_msg.linear_acceleration.x, imu_msg.linear_acceleration.y, imu_msg.linear_acceleration.z,
-	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.x,
+	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.z,
 	   battery_msg.voltage, range_msg.range);
     syslog(LOG_INFO, "ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f"
 	   " BAT %5.2fV RANGE %5.2fm",
 	   imu_msg.linear_acceleration.x, imu_msg.linear_acceleration.y, imu_msg.linear_acceleration.z,
-	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.x,
+	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.z,
 	   battery_msg.voltage, range_msg.range);
     runWifis();
 }
