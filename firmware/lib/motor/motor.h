@@ -18,21 +18,18 @@
 #include <Arduino.h>
 #include "config.h"
 #include "pwm.h"
-#include "motor_interface.h"
 
-#define Motor BTS7960
-
-class BTS7960 : public MotorInterface
+class Motor
 {
 private:
+    bool invert_;
     int in_a_pin_;
     int in_b_pin_;
     int pwm_bits_;
     int pwm_max_;
     float pwm_frequency_;
 
-protected:
-    void forward(int pwm) override
+    void forward(int pwm)
     {
         if (in_a_pin_ < 0)
             return;
@@ -45,7 +42,7 @@ protected:
 #endif
     }
 
-    void reverse(int pwm) override
+    void reverse(int pwm)
     {
         if (in_a_pin_ < 0)
             return;
@@ -59,11 +56,11 @@ protected:
     }
 
 public:
-    BTS7960(float pwm_frequency, int pwm_bits, bool invert, int unused, int in_a_pin, int in_b_pin) : MotorInterface(invert),
-                                                                                                      pwm_frequency_(pwm_frequency),
-                                                                                                      pwm_bits_(pwm_bits),
-                                                                                                      in_a_pin_(in_a_pin),
-                                                                                                      in_b_pin_(in_b_pin) {}
+    Motor(float pwm_frequency, int pwm_bits, bool invert, int in_a_pin, int in_b_pin) : invert_(invert),
+                                                                                         pwm_frequency_(pwm_frequency),
+                                                                                         pwm_bits_(pwm_bits),
+                                                                                         in_a_pin_(in_a_pin),
+                                                                                         in_b_pin_(in_b_pin) {}
 
     void begin()
     {
@@ -77,13 +74,7 @@ public:
         setPwm(in_b_pin_, 0);
     }
 
-    BTS7960(float pwm_frequency, int pwm_bits, bool invert, int in_a_pin, int in_b_pin) : MotorInterface(invert),
-                                                                                          pwm_frequency_(pwm_frequency),
-                                                                                          pwm_bits_(pwm_bits),
-                                                                                          in_a_pin_(in_a_pin),
-                                                                                          in_b_pin_(in_b_pin) {}
-
-    void brake() override
+    void brake()
     {
         if (in_a_pin_ < 0)
             return;
@@ -94,6 +85,19 @@ public:
         setPwm(in_b_pin_, 0);
         setPwm(in_a_pin_, 0);
 #endif
+    }
+
+    void spin(int pwm)
+    {
+        if (invert_)
+            pwm *= -1;
+
+        if (pwm > 0)
+            forward(pwm);
+        else if (pwm < 0)
+            reverse(pwm);
+        else
+            brake();
     }
 };
 

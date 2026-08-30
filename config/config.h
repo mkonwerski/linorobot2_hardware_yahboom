@@ -120,22 +120,19 @@ ROBOT MOTOR ORIENTATION
 #define MOTOR4_ENCODER_B 2
 
 
-#define MOTOR1_PWM -1 // Placeholder (BTS7960 uses digital pins only)
+// Motor 1 control pins
 #define MOTOR1_IN_A 4 // Motor 1 direction control A
 #define MOTOR1_IN_B 5 // Motor 1 direction control B
 
 // Motor 2 control pins
-#define MOTOR2_PWM -1
 #define MOTOR2_IN_A 9
 #define MOTOR2_IN_B 10
 
 // Motor 3 control pins
-#define MOTOR3_PWM -1
 #define MOTOR3_IN_A 15
 #define MOTOR3_IN_B 16
 
 // Motor 4 control pins
-#define MOTOR4_PWM -1
 #define MOTOR4_IN_A 13
 #define MOTOR4_IN_B 14
 
