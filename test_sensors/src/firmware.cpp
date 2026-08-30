@@ -41,10 +41,6 @@
 #include "wifis.h"
 #include "pwm.h"
 
-#ifndef BAUDRATE
-#define BAUDRATE 115200
-#endif
-
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
 sensor_msgs__msg__MagneticField mag_msg;
@@ -59,9 +55,7 @@ MAG mag;
 void setup()
 {
     Serial.begin(BAUDRATE);
-#ifdef BOARD_INIT // board specific setup
     BOARD_INIT;
-#endif
 
     initWifis();
     i2cdetect();  // default range from 0x03 to 0x77
@@ -71,9 +65,6 @@ void setup()
     initBattery();
     initRange();
 
-#ifdef BOARD_INIT_LATE // board specific setup
-    BOARD_INIT_LATE
-#endif
     syslog(LOG_INFO, "%s Ready %lu", __FUNCTION__, millis());
 }
 
@@ -81,12 +72,6 @@ void loop() {
     delay(1000);
     imu_msg = imu.getData();
     mag_msg = mag.getData();
-#ifdef MAG_BIAS
-    const float mag_bias[3] = MAG_BIAS;
-    mag_msg.magnetic_field.x -= mag_bias[0];
-    mag_msg.magnetic_field.y -= mag_bias[1];
-    mag_msg.magnetic_field.z -= mag_bias[2];
-#endif
     battery_msg = getBattery();
     range_msg = getRange();
     Serial.printf("ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f MAG %5.2f %5.2f %5.2f\n"

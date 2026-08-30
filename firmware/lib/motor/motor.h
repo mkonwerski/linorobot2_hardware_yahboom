@@ -20,10 +20,7 @@
 #include "pwm.h"
 #include "motor_interface.h"
 
-#ifdef USE_BTS7960_MOTOR_DRIVER
-// pass your built in class to Motor macro
 #define Motor BTS7960
-#endif
 
 class BTS7960 : public MotorInterface
 {

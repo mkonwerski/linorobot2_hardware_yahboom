@@ -52,10 +52,6 @@
 #include <esp_task_wdt.h>
 #endif
 
-#ifndef BAUDRATE
-#define BAUDRATE 115200
-#endif
-
 #define ADC_PIN BATTERY_PIN    // GPIO 35 = A7, uses any valid Ax pin as you wish
 
 float Results[4097];
@@ -84,9 +80,7 @@ void dumpRes2() {
 }
 
 void setup() {
-#ifdef BOARD_INIT // board specific setup
     BOARD_INIT;
-#endif
 
     Serial.begin(BAUDRATE);
     pinMode(LED_PIN, OUTPUT);

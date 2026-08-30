@@ -75,14 +75,6 @@ ROBOT MOTOR ORIENTATION
 // Lower covariance = higher trust in that sensor measurement.
 // ============================================================================
 
-#define USE_BTS7960_MOTOR_DRIVER // Motor driver: BTS7960 H-bridge for 4WD
-
-// Optional IMU configuration (uncomment if using GY-85)
-// #define USE_GY85_IMU
-// #define MAG_BIAS { 0, 0, 0 }
-// #define IMU_TWEAK {}
-// #define MAG_TWEAK {}
-
 // Sensor measurement noise covariance (lower = more confident in sensor)
 #define ACCEL_COV {0.01, 0.01, 0.01}                         // Accelerometer noise covariance
 #define GYRO_COV {0.001, 0.001, 0.001}                       // Gyroscope noise covariance
@@ -127,9 +119,7 @@ ROBOT MOTOR ORIENTATION
 #define MOTOR4_ENCODER_A 1
 #define MOTOR4_ENCODER_B 2
 
-#ifdef USE_BTS7960_MOTOR_DRIVER
-// BTS7960 requires two control pins per motor (IN_A, IN_B)
-// Motor 1 control pins
+
 #define MOTOR1_PWM -1 // Placeholder (BTS7960 uses digital pins only)
 #define MOTOR1_IN_A 4 // Motor 1 direction control A
 #define MOTOR1_IN_B 5 // Motor 1 direction control B
@@ -152,7 +142,6 @@ ROBOT MOTOR ORIENTATION
 // PWM output range (calculated from PWM_BITS)
 #define PWM_MAX ((1 << PWM_BITS) - 1)
 #define PWM_MIN (-PWM_MAX)
-#endif
 
 // ============================================================================
 // 5. BATTERY MANAGEMENT
@@ -219,7 +208,7 @@ ROBOT MOTOR ORIENTATION
 
 // ============================================================================
 // 9. ADVANCED CONFIGURATION & DEBUGGING
-// Custom initialization hooks, watchdog timers, and error handling macros.
+// Watchdog timer and error handling macros.
 // ============================================================================
 
 // Watchdog timeout (uncomment to enable hardware watchdog)
@@ -232,12 +221,6 @@ ROBOT MOTOR ORIENTATION
 #else
 #define WDT_RESET()
 #endif
-
-// Custom initialization hook: Execute code after full startup
-// #define BOARD_INIT_LATE {}
-
-// Custom main loop hook: Execute code every iteration (warning: blocks main loop!)
-// #define BOARD_LOOP {}
 
 // ============================================================================
 // 10. Servo Configuration

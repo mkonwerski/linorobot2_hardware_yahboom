@@ -58,36 +58,13 @@
 #include "servo.h"
 #include "ledWS2812.h"
 
-#ifndef BAUDRATE
-#define BAUDRATE 921600
-#endif
-
-#ifndef NODE_NAME
-#define NODE_NAME "linorobot_base_node"
-#endif
 #ifndef TOPIC_PREFIX
 #define TOPIC_PREFIX
-#endif
-#ifndef CONTROL_TIMER
-#define CONTROL_TIMER 20 // 50Hz
-#endif
-#ifndef BATTERY_TIMER
-#define BATTERY_TIMER 2000 // 2 sec
 #endif
 #ifndef RANGE_TIMER
 #define RANGE_TIMER 100 // 10Hz
 #endif
 
-#ifndef RCCHECK
-#define RCCHECK(fn)                  \
-    {                                \
-        rcl_ret_t temp_rc = fn;      \
-        if ((temp_rc != RCL_RET_OK)) \
-        {                            \
-            rclErrorLoop();          \
-        }                            \
-    }
-#endif
 #ifndef RCSOFTCHECK
 #define RCSOFTCHECK(fn)              \
     {                                \
@@ -586,15 +563,9 @@ bool destroyEntities()
 
 void setup()
 {
-#ifdef ESP32
     Serial.setRxBufferSize(1024);
-#endif
     Serial.begin(BAUDRATE);
-#ifdef BOARD_INIT // board specific setup, must include Wire.begin
-    BOARD_INIT
-#else
-    Wire.begin();
-#endif
+    BOARD_INIT // I2C init with this board's SDA/SCL pins, see config.h
 #ifdef LED_WS_PIN
     WS2812Init();
     setLedReadColor();
@@ -649,9 +620,6 @@ void setup()
 
     set_microros_serial_transports(Serial);
 
-#ifdef BOARD_INIT_LATE // board specific setup
-    BOARD_INIT_LATE
-#endif
     syslog(LOG_INFO, "%s Ready %lu", __FUNCTION__, millis());
 
 #ifdef LED_WS_PIN
@@ -696,7 +664,4 @@ void loop()
     }
     runWifis();
     WDT_RESET();
-#ifdef BOARD_LOOP // board specific loop
-    BOARD_LOOP
-#endif
 }

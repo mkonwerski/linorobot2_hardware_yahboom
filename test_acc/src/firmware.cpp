@@ -41,10 +41,6 @@
 #include "wifis.h"
 #include "pwm.h"
 
-#ifndef BAUDRATE
-#define BAUDRATE 115200
-#endif
-
 // #define DEBUG
 
 nav_msgs__msg__Odometry odom_msg;
@@ -111,9 +107,7 @@ void setup()
 {
     Serial.begin(BAUDRATE);
     initLed();
-#ifdef BOARD_INIT // board specific setup
     BOARD_INIT;
-#endif
 
     initPwm();
     motor1_controller.begin();
@@ -136,9 +130,6 @@ void setup()
     motor3_encoder.getRPM();
     motor4_encoder.getRPM();
 
-#ifdef BOARD_INIT_LATE // board specific setup
-    BOARD_INIT_LATE;
-#endif
     syslog(LOG_INFO, "%s Ready %lu", __FUNCTION__, millis());
     delay(2000);
 }

@@ -42,10 +42,6 @@
 #include "wifis.h"
 #include "pwm.h"
 
-#ifndef BAUDRATE
-#define BAUDRATE 115200
-#endif
-
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
 sensor_msgs__msg__MagneticField mag_msg;
@@ -100,9 +96,7 @@ void setup()
 {
     Serial.begin(BAUDRATE);
     initLed();
-#ifdef BOARD_INIT // board specific setup
     BOARD_INIT;
-#endif
 
     initWifis();
     i2cdetect();  // default range from 0x03 to 0x77
@@ -125,9 +119,6 @@ void setup()
     motor3_encoder.getRPM();
     motor4_encoder.getRPM();
 
-#ifdef BOARD_INIT_LATE // board specific setup
-    BOARD_INIT_LATE;
-#endif
     syslog(LOG_INFO, "%s Ready %lu", __FUNCTION__, millis());
 }
 
