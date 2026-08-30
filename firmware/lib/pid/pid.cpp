@@ -25,13 +25,7 @@ PID::PID(float min_val, float max_val, float kp, float ki, float kd) : min_val_(
 
 double PID::compute(float setpoint, float measured_value)
 {
-    double error;
-    double pid;
-
-    // setpoint is constrained between min and max to prevent pid from having too much error
-    error = setpoint - measured_value;
-    double prev_integral = integral_;
-    integral_ += error;
+    double error = setpoint - measured_value;
     derivative_ = error - prev_error_;
 
     if (setpoint == 0 && error == 0)
@@ -40,15 +34,15 @@ double PID::compute(float setpoint, float measured_value)
         derivative_ = 0;
     }
 
-    double pid_unclamped = (kp_ * error) + (ki_ * integral_) + (kd_ * derivative_);
-    pid = constrain(pid_unclamped, (double)min_val_, (double)max_val_);
+    // Anti-windup: only commit this step's integration if doing so keeps the
+    // output within range; otherwise hold the integral at its previous value.
+    double pid_unclamped = (kp_ * error) + (ki_ * (integral_ + error)) + (kd_ * derivative_);
+    double pid = constrain(pid_unclamped, (double)min_val_, (double)max_val_);
 
-    // Basic anti-windup: if we are saturating, don't keep integrating error.
-    if (pid != pid_unclamped)
-    {
-        integral_ = prev_integral;
+    if (pid == pid_unclamped)
+        integral_ += error;
+    else
         pid = constrain(pid_unclamped - (ki_ * error), (double)min_val_, (double)max_val_);
-    }
 
     prev_error_ = error;
 
