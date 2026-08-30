@@ -18,7 +18,6 @@
 
 #include <nav_msgs/msg/odometry.h>
 #include <sensor_msgs/msg/imu.h>
-#include <sensor_msgs/msg/magnetic_field.h>
 #include <sensor_msgs/msg/battery_state.h>
 #include <sensor_msgs/msg/range.h>
 #include <geometry_msgs/msg/twist.h>
@@ -31,7 +30,6 @@
 #include "pid.h"
 #include "odometry.h"
 #include "imu.h"
-#include "mag.h"
 #define ENCODER_USE_INTERRUPTS
 #define ENCODER_OPTIMIZE_INTERRUPTS
 #include "encoder.h"
@@ -43,14 +41,12 @@
 
 nav_msgs__msg__Odometry odom_msg;
 sensor_msgs__msg__Imu imu_msg;
-sensor_msgs__msg__MagneticField mag_msg;
 geometry_msgs__msg__Twist twist_msg;
 sensor_msgs__msg__BatteryState battery_msg;
 sensor_msgs__msg__Range range_msg;
 
 Odometry odometry;
 IMU imu;
-MAG mag;
 
 void setup()
 {
@@ -61,7 +57,6 @@ void setup()
     i2cdetect();  // default range from 0x03 to 0x77
     initPwm();
     imu.init();
-    mag.init();
     initBattery();
     initRange();
 
@@ -71,20 +66,17 @@ void setup()
 void loop() {
     delay(1000);
     imu_msg = imu.getData();
-    mag_msg = mag.getData();
     battery_msg = getBattery();
     range_msg = getRange();
-    Serial.printf("ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f MAG %5.2f %5.2f %5.2f\n"
+    Serial.printf("ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f\n"
 	   " BAT %5.2fV RANGE %5.2fm\n",
 	   imu_msg.linear_acceleration.x, imu_msg.linear_acceleration.y, imu_msg.linear_acceleration.z,
 	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.x,
-	   mag_msg.magnetic_field.x * 1000000, mag_msg.magnetic_field.y * 1000000,
-	   mag_msg.magnetic_field.z * 1000000, battery_msg.voltage, range_msg.range);
-    syslog(LOG_INFO, "ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f MAG %5.2f %5.2f %5.2f"
+	   battery_msg.voltage, range_msg.range);
+    syslog(LOG_INFO, "ACC %5.2f %5.2f %5.2f GYR %5.2f %5.2f %5.2f"
 	   " BAT %5.2fV RANGE %5.2fm",
 	   imu_msg.linear_acceleration.x, imu_msg.linear_acceleration.y, imu_msg.linear_acceleration.z,
 	   imu_msg.angular_velocity.x, imu_msg.angular_velocity.y, imu_msg.angular_velocity.x,
-	   mag_msg.magnetic_field.x * 1000000, mag_msg.magnetic_field.y * 1000000,
-	   mag_msg.magnetic_field.z * 1000000, battery_msg.voltage, range_msg.range);
+	   battery_msg.voltage, range_msg.range);
     runWifis();
 }
