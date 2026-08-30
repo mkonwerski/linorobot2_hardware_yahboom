@@ -40,7 +40,6 @@
 #include "range.h"
 #include "lidar.h"
 #include "wifis.h"
-#include "ota.h"
 #include "pwm.h"
 
 #ifndef BAUDRATE
@@ -106,7 +105,6 @@ void setup()
 #endif
 
     initWifis();
-    initOta();
     i2cdetect();  // default range from 0x03 to 0x77
     initPwm();
     motor1_controller.begin();
@@ -178,5 +176,4 @@ void loop() {
 	   current_rpm1, current_rpm2, current_rpm3, current_rpm4);
     tk++;
     runWifis();
-    runOta();
 }

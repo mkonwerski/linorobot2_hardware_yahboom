@@ -52,7 +52,6 @@
 #include "range.h"
 #include "lidar.h"
 #include "wifis.h"
-#include "ota.h"
 #include "pwm.h"
 #include "buzzer.h"
 #include "alarm.h"
@@ -216,7 +215,6 @@ void rclErrorLoop()
     {
         flashLED(2); // flash 2 times
         runWifis();
-        runOta();
         WDT_RESET();
         delay(1);
     }
@@ -625,7 +623,6 @@ void setup()
     esp_task_wdt_add(NULL);               // add current thread to WDT watch
 #endif
     bool wifi_connected = initWifis();
-    initOta();
     i2cdetect(); // default range from 0x03 to 0x77
     initPwm();
     initLed();
@@ -645,7 +642,6 @@ void setup()
         {
             flashLED(3); // flash 3 times
             runWifis();
-            runOta();
             WDT_RESET();
             delay(1);
         }
@@ -675,7 +671,6 @@ void setup()
         Serial.println("WiFi not connected, retrying before starting micro-ROS transport");
         syslog(LOG_ERR, "%s WiFi required for MICRO_ROS_TRANSPORT_ARDUINO_WIFI, retrying", __FUNCTION__);
         flashLED(4); // flash 4 times
-        runOta();
         WDT_RESET();
         delay(1);
         wifi_connected = initWifis();
@@ -731,7 +726,6 @@ void loop()
         break;
     }
     runWifis();
-    runOta();
     WDT_RESET();
 #ifdef BOARD_LOOP // board specific loop
     BOARD_LOOP

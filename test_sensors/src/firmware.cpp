@@ -39,7 +39,6 @@
 #include "range.h"
 #include "lidar.h"
 #include "wifis.h"
-#include "ota.h"
 #include "pwm.h"
 
 #ifndef BAUDRATE
@@ -65,7 +64,6 @@ void setup()
 #endif
 
     initWifis();
-    initOta();
     i2cdetect();  // default range from 0x03 to 0x77
     initPwm();
     imu.init();
@@ -104,5 +102,4 @@ void loop() {
 	   mag_msg.magnetic_field.x * 1000000, mag_msg.magnetic_field.y * 1000000,
 	   mag_msg.magnetic_field.z * 1000000, battery_msg.voltage, range_msg.range);
     runWifis();
-    runOta();
 }

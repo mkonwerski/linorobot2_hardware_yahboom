@@ -39,7 +39,6 @@
 #include "range.h"
 #include "lidar.h"
 #include "wifis.h"
-#include "ota.h"
 #include "pwm.h"
 
 #ifndef BAUDRATE
@@ -122,7 +121,6 @@ void setup()
     motor3_controller.begin();
     motor4_controller.begin();
     initWifis();
-    initOta();
 
     imu.init();
     mag.init();
@@ -173,7 +171,6 @@ void record(unsigned n) {
         }
         delay(ticks);
         runWifis();
-        runOta();
     }
 }
 
@@ -310,5 +307,4 @@ void loop() {
     // idle
     delay(100);
     runWifis();
-    runOta();
 }

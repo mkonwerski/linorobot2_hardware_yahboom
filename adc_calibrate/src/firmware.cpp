@@ -46,7 +46,6 @@
 #include "range.h"
 #include "lidar.h"
 #include "wifis.h"
-#include "ota.h"
 #include "pwm.h"
 
 #ifdef WDT_TIMEOUT

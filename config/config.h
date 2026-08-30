@@ -204,9 +204,6 @@ ROBOT MOTOR ORIENTATION
 // #define WIFI_AP_LIST {{"SSID_1", "PASSWORD_1"}, {"SSID_2", "PASSWORD_2"}, {NULL}}
 #define WIFI_MONITOR 2 // WiFi signal strength sampling period (seconds)
 
-// Arduino OTA (Over-The-Air) firmware updates
-// #define USE_ARDUINO_OTA
-
 // Syslog remote logging (uncomment to enable)
 // #define USE_SYSLOG
 #define SYSLOG_SERVER {192, 168, 1, 100} // Syslog server IP address
