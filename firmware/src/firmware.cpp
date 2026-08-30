@@ -116,7 +116,6 @@ rcl_allocator_t allocator;
 rcl_node_t node;
 rcl_timer_t control_timer;
 
-unsigned long long time_offset = 0;
 unsigned long prev_cmd_time = 0;
 unsigned long prev_odom_update = 0;
 float prev_voltage;
@@ -233,18 +232,11 @@ bool syncTime()
     RCCHECK(rmw_uros_sync_session(timeout_ms));
     if (rmw_uros_epoch_synchronized())
     {
-#if (_POSIX_TIMERS > 0)
-        // Get time in milliseconds or nanoseconds
         int64_t time_ns = rmw_uros_epoch_nanos();
         timespec tp;
         tp.tv_sec = time_ns / 1000000000;
         tp.tv_nsec = time_ns % 1000000000;
         clock_settime(CLOCK_REALTIME, &tp);
-#else
-        unsigned long long ros_time_ms = rmw_uros_epoch_millis();
-        // now we can find the difference between ROS time and uC time
-        time_offset = ros_time_ms - millis();
-#endif
         return true;
     }
     return false;
@@ -253,15 +245,7 @@ bool syncTime()
 struct timespec getTime()
 {
     struct timespec tp = {0};
-#if (_POSIX_TIMERS > 0)
     clock_gettime(CLOCK_REALTIME, &tp);
-#else
-    // add time difference between uC time and ROS time to
-    // synchronize time with ROS
-    unsigned long long now = millis() + time_offset;
-    tp.tv_sec = now / 1000;
-    tp.tv_nsec = (now % 1000) * 1000000;
-#endif
     return tp;
 }
 

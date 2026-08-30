@@ -31,7 +31,7 @@ void Motor::forward(int pwm)
         return;
 #ifdef USE_SHORT_BRAKE
     setPwm(in_a_pin_, pwm_max_ - abs(pwm));
-    setPwm(in_b_pin_, pwm_max_); // short brake
+    setPwm(in_b_pin_, pwm_max_);
 #else
     setPwm(in_a_pin_, 0);
     setPwm(in_b_pin_, abs(pwm));
@@ -44,7 +44,7 @@ void Motor::reverse(int pwm)
         return;
 #ifdef USE_SHORT_BRAKE
     setPwm(in_b_pin_, pwm_max_ - abs(pwm));
-    setPwm(in_a_pin_, pwm_max_); // short brake
+    setPwm(in_a_pin_, pwm_max_);
 #else
     setPwm(in_b_pin_, 0);
     setPwm(in_a_pin_, abs(pwm));
@@ -69,7 +69,7 @@ void Motor::brake()
         return;
 #ifdef USE_SHORT_BRAKE
     setPwm(in_a_pin_, pwm_max_);
-    setPwm(in_b_pin_, pwm_max_); // short brake
+    setPwm(in_b_pin_, pwm_max_);
 #else
     setPwm(in_b_pin_, 0);
     setPwm(in_a_pin_, 0);

@@ -11,7 +11,7 @@ float readVoltage(int pin)
 {
     int reading = 0;
     int i;
-    for (i = 0; i < 4; i++) // smoothing
+    for (i = 0; i < 4; i++)
         reading += analogRead(pin);
     reading /= i;
     return BATTERY_ADJUST(reading);
@@ -34,11 +34,7 @@ static inline float sigmoidal(float voltage, float minVoltage, float maxVoltage)
 
 void getBatteryPercentage(sensor_msgs__msg__BatteryState *msg)
 {
-#if defined(BATTERY_MIN) && defined(BATTERY_MAX)
     msg->percentage = sigmoidal(msg->voltage, BATTERY_MIN, BATTERY_MAX) / 100;
-#ifdef BATTERY_CAP
     msg->design_capacity = BATTERY_CAP;
     msg->capacity = BATTERY_CAP * msg->percentage;
-#endif
-#endif
 }

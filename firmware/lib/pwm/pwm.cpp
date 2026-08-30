@@ -5,15 +5,10 @@
 #include "syslog.h"
 #include "pwm.h"
 
-// Keep GPIO->LEDC mapping within valid bounds for ESP32-S3 pin numbers.
 #define MAX_PWM_PIN_INDEX 64
 
 #ifndef LEDC_MAX_CHANNELS
-#ifdef SOC_LEDC_CHANNEL_NUM
 #define LEDC_MAX_CHANNELS SOC_LEDC_CHANNEL_NUM
-#else
-#define LEDC_MAX_CHANNELS 8
-#endif
 #endif
 
 static int pin_to_channel[MAX_PWM_PIN_INDEX];

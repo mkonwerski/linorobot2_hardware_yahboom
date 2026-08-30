@@ -19,16 +19,6 @@
 #include "config.h"
 #include <ICM42670P.h>
 
-#ifndef ACCEL_COV
-#define ACCEL_COV {0.00001, 0.00001, 0.00001}
-#endif
-#ifndef GYRO_COV
-#define GYRO_COV {0.00001, 0.00001, 0.00001}
-#endif
-#ifndef ORI_COV
-#define ORI_COV {0.00001, 0.00001, 0.00001}
-#endif
-
 class IMU
 {
 public:
