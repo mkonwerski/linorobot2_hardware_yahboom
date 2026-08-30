@@ -16,6 +16,12 @@
 #include <Wire.h>
 #include <micro_ros_utilities/string_utilities.h>
 
+static inline void zeroSmallAngle(double &value)
+{
+    if (value > -0.01 && value < 0.01)
+        value = 0;
+}
+
 IMU::IMU() : imu_(Wire, false, 400000), sensor_ok_(false)
 {
     imu_msg_.header.frame_id = micro_ros_string_utilities_set(imu_msg_.header.frame_id, "imu_link");
@@ -34,14 +40,9 @@ sensor_msgs__msg__Imu IMU::getData()
 {
     imu_msg_.angular_velocity = readGyroscope();
 
-    if (imu_msg_.angular_velocity.x > -0.01 && imu_msg_.angular_velocity.x < 0.01)
-        imu_msg_.angular_velocity.x = 0;
-
-    if (imu_msg_.angular_velocity.y > -0.01 && imu_msg_.angular_velocity.y < 0.01)
-        imu_msg_.angular_velocity.y = 0;
-
-    if (imu_msg_.angular_velocity.z > -0.01 && imu_msg_.angular_velocity.z < 0.01)
-        imu_msg_.angular_velocity.z = 0;
+    zeroSmallAngle(imu_msg_.angular_velocity.x);
+    zeroSmallAngle(imu_msg_.angular_velocity.y);
+    zeroSmallAngle(imu_msg_.angular_velocity.z);
 
     imu_msg_.angular_velocity_covariance[0] = gyro_cov[0];
     imu_msg_.angular_velocity_covariance[4] = gyro_cov[1];
