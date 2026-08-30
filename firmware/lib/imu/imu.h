@@ -15,88 +15,48 @@
 #ifndef IMU_CONFIG_H
 #define IMU_CONFIG_H
 
-#define IMU ICM42670IMU
-
-#include "imu_interface.h"
-#include <Wire.h>
+#include <sensor_msgs/msg/imu.h>
+#include "config.h"
 #include <ICM42670P.h>
-#include <config.h>
 
-class ICM42670IMU : public IMUInterface
+#ifndef ACCEL_COV
+#define ACCEL_COV {0.00001, 0.00001, 0.00001}
+#endif
+#ifndef GYRO_COV
+#define GYRO_COV {0.00001, 0.00001, 0.00001}
+#endif
+#ifndef ORI_COV
+#define ORI_COV {0.00001, 0.00001, 0.00001}
+#endif
+
+class IMU
 {
-private:
-    ICM42670 *imu_;
-    inv_imu_sensor_event_t evt_;
+public:
+    IMU();
+    bool init();
+    sensor_msgs__msg__Imu getData();
 
+private:
+    bool startSensor();
+    geometry_msgs__msg__Vector3 readAccelerometer();
+    geometry_msgs__msg__Vector3 readGyroscope();
+    void calibrateGyro();
+
+    sensor_msgs__msg__Imu imu_msg_;
+    const float g_to_accel_ = 9.81;
+    const float deg_to_rad_ = 0.01745329251;
+
+    const float accel_cov[3] = ACCEL_COV;
+    const float gyro_cov[3] = GYRO_COV;
+    const float ori_cov[3] = ORI_COV;
+    const int sample_size_ = 40;
+
+    geometry_msgs__msg__Vector3 gyro_cal_;
     geometry_msgs__msg__Vector3 accel_;
     geometry_msgs__msg__Vector3 gyro_;
 
-    const float deg_to_rad_ = 0.01745329251;
-
-public:
-    ICM42670IMU()
-    {
-        imu_ = nullptr;
-    }
-
-    bool startSensor() override
-    {
-        Wire.begin(SDA_PIN, SCL_PIN);
-
-        if (imu_ == nullptr)
-        {
-            static ICM42670 imu_device(Wire, false, 400000);
-            imu_ = &imu_device;
-        }
-
-        int status = imu_->begin();
-        if (status != 0)
-        {
-            imu_ = nullptr;
-            return false;
-        }
-
-        imu_->startAccel(100, 16);
-        imu_->startGyro(100, 2000);
-        delay(100);
-        return true;
-    }
-
-    geometry_msgs__msg__Vector3 readAccelerometer() override
-    {
-        if (imu_ == nullptr)
-        {
-            accel_.x = 0.0;
-            accel_.y = 0.0;
-            accel_.z = 0.0;
-            return accel_;
-        }
-
-        imu_->getDataFromRegisters(evt_);
-        float accel_scale = 16.0 / 32768.0;
-        accel_.x = evt_.accel[0] * accel_scale * g_to_accel_;
-        accel_.y = evt_.accel[1] * accel_scale * g_to_accel_;
-        accel_.z = evt_.accel[2] * accel_scale * g_to_accel_;
-
-        return accel_;
-    }
-
-    geometry_msgs__msg__Vector3 readGyroscope() override
-    {
-        if (imu_ == nullptr)
-        {
-            gyro_.x = 0.0;
-            gyro_.y = 0.0;
-            gyro_.z = 0.0;
-            return gyro_;
-        }
-
-        imu_->getDataFromRegisters(evt_);
-        gyro_.x = evt_.gyro[0] * deg_to_rad_ - gyro_cal_.x;
-        gyro_.y = evt_.gyro[1] * deg_to_rad_ - gyro_cal_.y;
-        gyro_.z = evt_.gyro[2] * deg_to_rad_ - gyro_cal_.z;
-        return gyro_;
-    }
+    ICM42670 *imu_;
+    inv_imu_sensor_event_t evt_;
 };
 
 #endif
