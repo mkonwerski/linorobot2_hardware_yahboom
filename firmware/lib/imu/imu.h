@@ -45,8 +45,9 @@ private:
     geometry_msgs__msg__Vector3 accel_;
     geometry_msgs__msg__Vector3 gyro_;
 
-    ICM42670 *imu_;
+    ICM42670 imu_;
     inv_imu_sensor_event_t evt_;
+    bool sensor_ok_;
 };
 
 #endif

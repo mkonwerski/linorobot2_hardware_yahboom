@@ -16,9 +16,8 @@
 #include <Wire.h>
 #include <micro_ros_utilities/string_utilities.h>
 
-IMU::IMU()
+IMU::IMU() : imu_(Wire, false, 400000), sensor_ok_(false)
 {
-    imu_ = nullptr;
     imu_msg_.header.frame_id = micro_ros_string_utilities_set(imu_msg_.header.frame_id, "imu_link");
 }
 
@@ -64,28 +63,19 @@ bool IMU::startSensor()
 {
     Wire.begin(SDA_PIN, SCL_PIN);
 
-    if (imu_ == nullptr)
-    {
-        static ICM42670 imu_device(Wire, false, 400000);
-        imu_ = &imu_device;
-    }
-
-    int status = imu_->begin();
-    if (status != 0)
-    {
-        imu_ = nullptr;
+    sensor_ok_ = (imu_.begin() == 0);
+    if (!sensor_ok_)
         return false;
-    }
 
-    imu_->startAccel(100, 16);
-    imu_->startGyro(100, 2000);
+    imu_.startAccel(100, 16);
+    imu_.startGyro(100, 2000);
     delay(100);
     return true;
 }
 
 geometry_msgs__msg__Vector3 IMU::readAccelerometer()
 {
-    if (imu_ == nullptr)
+    if (!sensor_ok_)
     {
         accel_.x = 0.0;
         accel_.y = 0.0;
@@ -93,7 +83,7 @@ geometry_msgs__msg__Vector3 IMU::readAccelerometer()
         return accel_;
     }
 
-    imu_->getDataFromRegisters(evt_);
+    imu_.getDataFromRegisters(evt_);
     float accel_scale = 16.0 / 32768.0;
     accel_.x = evt_.accel[0] * accel_scale * g_to_accel_;
     accel_.y = evt_.accel[1] * accel_scale * g_to_accel_;
@@ -104,7 +94,7 @@ geometry_msgs__msg__Vector3 IMU::readAccelerometer()
 
 geometry_msgs__msg__Vector3 IMU::readGyroscope()
 {
-    if (imu_ == nullptr)
+    if (!sensor_ok_)
     {
         gyro_.x = 0.0;
         gyro_.y = 0.0;
@@ -112,7 +102,7 @@ geometry_msgs__msg__Vector3 IMU::readGyroscope()
         return gyro_;
     }
 
-    imu_->getDataFromRegisters(evt_);
+    imu_.getDataFromRegisters(evt_);
     gyro_.x = evt_.gyro[0] * deg_to_rad_ - gyro_cal_.x;
     gyro_.y = evt_.gyro[1] * deg_to_rad_ - gyro_cal_.y;
     gyro_.z = evt_.gyro[2] * deg_to_rad_ - gyro_cal_.z;
