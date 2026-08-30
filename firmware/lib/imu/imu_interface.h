@@ -47,6 +47,10 @@ protected:
     {
         geometry_msgs__msg__Vector3 gyro;
 
+        gyro_cal_.x = 0.0f;
+        gyro_cal_.y = 0.0f;
+        gyro_cal_.z = 0.0f;
+
         for (int i = 0; i < sample_size_; i++)
         {
             gyro = readGyroscope();
@@ -55,6 +59,8 @@ protected:
             gyro_cal_.z += gyro.z;
 
             delay(50);
+
+            WDT_RESET();
         }
 
         gyro_cal_.x = gyro_cal_.x / (float)sample_size_;

@@ -12,6 +12,11 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 #include <Arduino.h>
+
+#if !defined(ARDUINO_ARCH_ESP32) && !defined(ESP32)
+#error "This firmware targets ESP32 only."
+#endif
+
 #include <micro_ros_platformio.h>
 #include <i2cdetect.h>
 
@@ -54,9 +59,6 @@
 #include "servo.h"
 #include "ledWS2812.h"
 
-#ifdef WDT_TIMEOUT
-#include <esp_task_wdt.h>
-#endif
 #ifdef MICRO_ROS_TRANSPORT_ARDUINO_WIFI
 // remove wifi initialization code from wifi transport
 static inline void set_microros_net_transports(IPAddress agent_ip, uint16_t agent_port)
@@ -213,7 +215,10 @@ void rclErrorLoop()
     while (true)
     {
         flashLED(2); // flash 2 times
+        runWifis();
         runOta();
+        WDT_RESET();
+        delay(1);
     }
 }
 
@@ -548,7 +553,7 @@ bool createEntities()
         &servo1Callback,
         ON_NEW_DATA));
 #endif
-#ifdef SERVO_GPIO_S1
+#ifdef SERVO_GPIO_S2
     RCCHECK(rclc_executor_add_subscription(
         &executor,
         &servo2_subscriber,
@@ -619,7 +624,7 @@ void setup()
     esp_task_wdt_init(WDT_TIMEOUT, true); // enable panic so ESP32 restarts
     esp_task_wdt_add(NULL);               // add current thread to WDT watch
 #endif
-    initWifis();
+    bool wifi_connected = initWifis();
     initOta();
     i2cdetect(); // default range from 0x03 to 0x77
     initPwm();
@@ -641,6 +646,8 @@ void setup()
             flashLED(3); // flash 3 times
             runWifis();
             runOta();
+            WDT_RESET();
+            delay(1);
         }
     }
 
@@ -663,6 +670,16 @@ void setup()
 #endif
 
 #ifdef MICRO_ROS_TRANSPORT_ARDUINO_WIFI
+    while (!wifi_connected) // this transport cannot work without a WiFi link
+    {
+        Serial.println("WiFi not connected, retrying before starting micro-ROS transport");
+        syslog(LOG_ERR, "%s WiFi required for MICRO_ROS_TRANSPORT_ARDUINO_WIFI, retrying", __FUNCTION__);
+        flashLED(4); // flash 4 times
+        runOta();
+        WDT_RESET();
+        delay(1);
+        wifi_connected = initWifis();
+    }
     set_microros_net_transports(AGENT_IP, AGENT_PORT);
 #else
     set_microros_serial_transports(Serial);
@@ -715,9 +732,7 @@ void loop()
     }
     runWifis();
     runOta();
-#ifdef WDT_TIMEOUT
-    esp_task_wdt_reset();
-#endif
+    WDT_RESET();
 #ifdef BOARD_LOOP // board specific loop
     BOARD_LOOP
 #endif

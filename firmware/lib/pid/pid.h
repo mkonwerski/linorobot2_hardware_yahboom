@@ -30,9 +30,9 @@ private:
     float kp_;
     float ki_;
     float kd_;
-    double integral_;
-    double derivative_;
-    double prev_error_;
+    double integral_ = 0.0;
+    double derivative_ = 0.0;
+    double prev_error_ = 0.0;
 };
 
 #endif

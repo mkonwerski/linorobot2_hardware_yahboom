@@ -1,6 +1,7 @@
 #include "servo.h"
 #include "config.h"
 #include "syslog.h"
+#include <Arduino.h>
 #include <driver/mcpwm.h>
 #include <stdint.h>
 
@@ -70,41 +71,35 @@ void servoInit(void)
 
 void servoSetAngle(servo_id_t id, int8_t angle)
 {
+    int16_t requested = angle;
     int16_t actual = angle;
 
     if (id == SERVO_ID_S1)
     {
-#if SERVO_GPIO_S1
+#ifdef SERVO_GPIO_S1
 
-        if (actual > SERVO_S1_MAX_ANGLE)
-            actual = SERVO_S1_MAX_ANGLE;
-        if (actual < SERVO_S1_MIN_ANGLE)
-            actual = SERVO_S1_MIN_ANGLE;
-
+        requested = constrain(requested, SERVO_S1_MIN_ANGLE, SERVO_S1_MAX_ANGLE);
+        actual = requested;
         uint32_t pulse = Servo_Angle_To_Microseconds(actual);
         mcpwm_set_duty_in_us(SERVO_UNIT, MCPWM_TIMER_0, MCPWM_OPR_A, pulse);
 
-        servo_current_angle[0] = angle;
+        servo_current_angle[0] = (int8_t)requested;
 #endif
         return;
     }
 
     if (id == SERVO_ID_S2)
     {
-#if SERVO_GPIO_S2
-#if SERVO_S2_INVERT_ANGLE
-        actual = -angle;
-#endif
-        if (actual > SERVO_S2_MAX_ANGLE)
-            actual = SERVO_S2_MAX_ANGLE;
-        if (actual < SERVO_S2_MIN_ANGLE)
-            actual = SERVO_S2_MIN_ANGLE;
+#ifdef SERVO_GPIO_S2
+        requested = constrain(requested, SERVO_S2_MIN_ANGLE, SERVO_S2_MAX_ANGLE);
+        actual = SERVO_S2_INVERT_ANGLE ? -requested : requested;
+        actual = constrain(actual, SERVO_S2_MIN_ANGLE, SERVO_S2_MAX_ANGLE);
 
         uint32_t pulse = Servo_Angle_To_Microseconds(actual);
 
         mcpwm_set_duty_in_us(SERVO_UNIT, MCPWM_TIMER_0, MCPWM_OPR_B, pulse);
 
-        servo_current_angle[1] = angle;
+        servo_current_angle[1] = (int8_t)requested;
 #endif
         return;
     }

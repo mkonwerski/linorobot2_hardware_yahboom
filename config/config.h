@@ -150,8 +150,8 @@ ROBOT MOTOR ORIENTATION
 #define MOTOR4_IN_B 14
 
 // PWM output range (calculated from PWM_BITS)
-#define PWM_MAX pow(2, PWM_BITS) - 1 // 4095 for 12-bit PWM
-#define PWM_MIN -PWM_MAX
+#define PWM_MAX ((1 << PWM_BITS) - 1)
+#define PWM_MIN (-PWM_MAX)
 #endif
 
 // ============================================================================
@@ -229,6 +229,14 @@ ROBOT MOTOR ORIENTATION
 
 // Watchdog timeout (uncomment to enable hardware watchdog)
 // #define WDT_TIMEOUT 60 // Watchdog timer timeout in seconds
+
+// Shared watchdog-feed helper for blocking loops (WAITING_AGENT, error/retry loops, calibration delays)
+#ifdef WDT_TIMEOUT
+#include <esp_task_wdt.h>
+#define WDT_RESET() esp_task_wdt_reset()
+#else
+#define WDT_RESET()
+#endif
 
 // Custom initialization hook: Execute code after full startup
 // #define BOARD_INIT_LATE {}

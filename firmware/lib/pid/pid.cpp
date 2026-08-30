@@ -30,6 +30,7 @@ double PID::compute(float setpoint, float measured_value)
 
     // setpoint is constrained between min and max to prevent pid from having too much error
     error = setpoint - measured_value;
+    double prev_integral = integral_;
     integral_ += error;
     derivative_ = error - prev_error_;
 
@@ -39,10 +40,19 @@ double PID::compute(float setpoint, float measured_value)
         derivative_ = 0;
     }
 
-    pid = (kp_ * error) + (ki_ * integral_) + (kd_ * derivative_);
+    double pid_unclamped = (kp_ * error) + (ki_ * integral_) + (kd_ * derivative_);
+    pid = constrain(pid_unclamped, (double)min_val_, (double)max_val_);
+
+    // Basic anti-windup: if we are saturating, don't keep integrating error.
+    if (pid != pid_unclamped)
+    {
+        integral_ = prev_integral;
+        pid = constrain(pid_unclamped - (ki_ * error), (double)min_val_, (double)max_val_);
+    }
+
     prev_error_ = error;
 
-    return constrain(pid, min_val_, max_val_);
+    return pid;
 }
 
 void PID::updateConstants(float kp, float ki, float kd)

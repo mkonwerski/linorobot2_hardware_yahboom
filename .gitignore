@@ -2,3 +2,5 @@
 **/.swp/
 **/.vscode/
 **/.gitignore
+**/compile_commands.json
+CLAUDE.md

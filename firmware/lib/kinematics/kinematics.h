@@ -17,7 +17,7 @@
 
 #include "Arduino.h"
 
-#define RPM_TO_RPS 1 / 60
+#define RPM_TO_RPS (1.0f / 60.0f)
 
 class Kinematics
 {

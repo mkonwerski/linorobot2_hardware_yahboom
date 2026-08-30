@@ -25,10 +25,10 @@
 #endif
 
 #ifdef WIFI_AP_LIST
-void initWifis(void);
+bool initWifis(void);
 void runWifis(void);
 #else
-#define initWifis()
+#define initWifis() true
 #define runWifis()
 #endif
 

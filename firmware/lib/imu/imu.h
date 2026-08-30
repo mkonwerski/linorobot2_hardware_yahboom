@@ -42,10 +42,19 @@ public:
     bool startSensor() override
     {
         Wire.begin(SDA_PIN, SCL_PIN);
-        imu_ = new ICM42670(Wire, false, 400000);
+
+        if (imu_ == nullptr)
+        {
+            static ICM42670 imu_device(Wire, false, 400000);
+            imu_ = &imu_device;
+        }
+
         int status = imu_->begin();
         if (status != 0)
+        {
+            imu_ = nullptr;
             return false;
+        }
 
         imu_->startAccel(100, 16);
         imu_->startGyro(100, 2000);
@@ -55,6 +64,14 @@ public:
 
     geometry_msgs__msg__Vector3 readAccelerometer() override
     {
+        if (imu_ == nullptr)
+        {
+            accel_.x = 0.0;
+            accel_.y = 0.0;
+            accel_.z = 0.0;
+            return accel_;
+        }
+
         imu_->getDataFromRegisters(evt_);
         float accel_scale = 16.0 / 32768.0;
         accel_.x = evt_.accel[0] * accel_scale * g_to_accel_;
@@ -66,6 +83,14 @@ public:
 
     geometry_msgs__msg__Vector3 readGyroscope() override
     {
+        if (imu_ == nullptr)
+        {
+            gyro_.x = 0.0;
+            gyro_.y = 0.0;
+            gyro_.z = 0.0;
+            return gyro_;
+        }
+
         imu_->getDataFromRegisters(evt_);
         gyro_.x = evt_.gyro[0] * deg_to_rad_ - gyro_cal_.x;
         gyro_.y = evt_.gyro[1] * deg_to_rad_ - gyro_cal_.y;

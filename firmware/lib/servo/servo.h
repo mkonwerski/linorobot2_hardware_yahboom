@@ -11,6 +11,6 @@ typedef enum
 
 void servoInit(void);
 void servoSetAngle(servo_id_t id, int8_t angle);
-int8_t servoGetAngle(servo_id_t id);
+int8_t servoGetAngle(servo_id_t id); // returns the commanded angle after MIN/MAX clamp (pre-invert for S2), not the raw request or the inverted hardware angle
 
 #endif
