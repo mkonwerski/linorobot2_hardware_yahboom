@@ -61,6 +61,9 @@
 #ifndef TOPIC_PREFIX
 #define TOPIC_PREFIX
 #endif
+#ifndef PUBLISH_SESSION_TIMEOUT_MS
+#define PUBLISH_SESSION_TIMEOUT_MS 50 // max wait for a reliable publish ack (an odom msg takes ~10 ms at 921600)
+#endif
 #ifndef RANGE_TIMER
 #define RANGE_TIMER 100 // 10Hz
 #endif
@@ -437,6 +440,16 @@ bool createEntities()
         &node,
         ROSIDL_GET_MSG_TYPE_SUPPORT(sensor_msgs, msg, Range),
         TOPIC_PREFIX "sonar"));
+#endif
+    // Reliable publishes wait for the agent's ack, by default up to 1000 ms each
+    // (RMW_UXRCE_PUBLISH_RELIABLE_TIMEOUT). With the agent gone that stalled every
+    // control cycle for ~2 s, so moveBase() and its cmd_vel timeout did not run and
+    // the motors kept the last PWM. Wait at most PUBLISH_SESSION_TIMEOUT_MS instead.
+    RCCHECK(rmw_uros_set_publisher_session_timeout(rcl_publisher_get_rmw_handle(&odom_publisher), PUBLISH_SESSION_TIMEOUT_MS));
+    RCCHECK(rmw_uros_set_publisher_session_timeout(rcl_publisher_get_rmw_handle(&imu_publisher), PUBLISH_SESSION_TIMEOUT_MS));
+    RCCHECK(rmw_uros_set_publisher_session_timeout(rcl_publisher_get_rmw_handle(&battery_publisher), PUBLISH_SESSION_TIMEOUT_MS));
+#ifdef ECHO_PIN
+    RCCHECK(rmw_uros_set_publisher_session_timeout(rcl_publisher_get_rmw_handle(&range_publisher), PUBLISH_SESSION_TIMEOUT_MS));
 #endif
     // create twist command subscriber
     RCCHECK(rclc_subscription_init_default(
