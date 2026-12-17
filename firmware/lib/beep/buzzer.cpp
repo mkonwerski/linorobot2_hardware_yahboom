@@ -12,19 +12,17 @@ enum
 };
 
 static uint8_t buzzer_state = BUZZER_STATE_OFF;
-static uint16_t buzzer_on_time = 0;
+static uint32_t buzzer_off_at = 0; // millis() at which a timed beep ends
 
 void buzzerOn()
 {
     buzzer_state = BUZZER_STATE_ON_ALWAYS;
-    buzzer_on_time = 0;
     digitalWrite(BUZZER_PIN, BUZZER_ACTIVE_LEVEL);
 }
 
 void buzzerOff()
 {
     buzzer_state = BUZZER_STATE_OFF;
-    buzzer_on_time = 0;
     digitalWrite(BUZZER_PIN, !BUZZER_ACTIVE_LEVEL);
 }
 
@@ -41,20 +39,16 @@ void beepOnTime(uint16_t time)
         if (time > 10000)
             time = 10000;
         buzzer_state = BUZZER_STATE_ON_DELAY;
-        buzzer_on_time = time / 10;
+        buzzer_off_at = millis() + time;
         digitalWrite(BUZZER_PIN, BUZZER_ACTIVE_LEVEL);
     }
 }
 
+// Call often (every loop() pass); ends a timed beep once its duration elapses.
 void buzzerHandle()
 {
-    if (buzzer_state == BUZZER_STATE_ON_DELAY)
-    {
-        if (buzzer_on_time > 0)
-            buzzer_on_time--;
-        else
-            buzzerOff();
-    }
+    if (buzzer_state == BUZZER_STATE_ON_DELAY && (int32_t)(millis() - buzzer_off_at) >= 0)
+        buzzerOff();
 }
 
 void buzzerInit(void)

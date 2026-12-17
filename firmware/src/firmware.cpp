@@ -374,8 +374,6 @@ void controlCallback(rcl_timer_t *timer, int64_t last_call_time)
     {
         moveBase();
         publishData();
-        buzzerHandle();
-        alarmHandle();
     }
 }
 
@@ -623,6 +621,10 @@ void loop()
     case AGENT_AVAILABLE:
         syslog(LOG_INFO, "%s agent available %lu", __FUNCTION__, millis());
         state = (true == createEntities()) ? AGENT_CONNECTED : WAITING_AGENT;
+        if (state == AGENT_CONNECTED)
+        {
+            alarmClear(ALARM_ROS_LOST); // reconnected: stop the "ROS lost" double beep
+        }
         if (state == WAITING_AGENT)
         {
             alarmSet(ALARM_NONE);
@@ -646,6 +648,10 @@ void loop()
     default:
         break;
     }
+    // Run here, not in controlCallback: the control timer only fires while the
+    // agent is connected, and alarms (e.g. ALARM_ROS_LOST) must sound without it.
+    buzzerHandle();
+    alarmHandle();
     runWifis();
     WDT_RESET();
 }

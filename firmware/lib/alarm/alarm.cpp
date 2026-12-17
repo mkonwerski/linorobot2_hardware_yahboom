@@ -1,11 +1,9 @@
 #include "alarm.h"
+#include <Arduino.h>
 #include "buzzer.h"
 
-#define ALARM_TICK_MS 10
-#define MS_TO_TICKS(x) ((x) / ALARM_TICK_MS)
-
 static uint8_t alarm_step = 0;
-static uint16_t alarm_timer = 0;
+static uint32_t alarm_next = 0; // millis() at which the pattern takes its next step
 static alarm_type_t current_alarm = ALARM_NONE;
 
 static uint8_t alarmPriority(alarm_type_t type)
@@ -30,18 +28,27 @@ void alarmSet(alarm_type_t type)
     if (alarmPriority(type) >= alarmPriority(current_alarm))
     {
         current_alarm = type;
-        alarm_timer = 0;
+        alarm_next = millis();
         alarm_step = 0;
     }
 }
 
+void alarmClear(alarm_type_t type)
+{
+    if (current_alarm == type)
+    {
+        current_alarm = ALARM_NONE;
+        alarm_next = millis();
+        alarm_step = 0;
+        beepOnTime(0);
+    }
+}
+
+// Call often (every loop() pass), whatever the agent connection state.
 void alarmHandle(void)
 {
-    if (alarm_timer > 0)
-    {
-        alarm_timer--;
+    if ((int32_t)(millis() - alarm_next) < 0)
         return;
-    }
     switch (current_alarm)
     {
     case ALARM_NONE:
@@ -57,19 +64,19 @@ void alarmHandle(void)
         break;
     case ALARM_LOW_BATTERY:
         beepOnTime(100);
-        alarm_timer = MS_TO_TICKS(2000);
+        alarm_next = millis() + 2000;
         break;
     case ALARM_ROS_LOST:
         if (alarm_step == 0)
         {
             beepOnTime(80);
-            alarm_timer = MS_TO_TICKS(200);
+            alarm_next = millis() + 200;
             alarm_step = 1;
         }
         else
         {
             beepOnTime(80);
-            alarm_timer = MS_TO_TICKS(3000);
+            alarm_next = millis() + 3000;
             alarm_step = 0;
         }
         break;

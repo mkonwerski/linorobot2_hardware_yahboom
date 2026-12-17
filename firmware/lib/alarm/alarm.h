@@ -10,4 +10,6 @@ typedef enum
 } alarm_type_t;
 
 void alarmSet(alarm_type_t type);
+// Clear the alarm if it is the active one (bypasses priority), silencing the buzzer.
+void alarmClear(alarm_type_t type);
 void alarmHandle(void);
