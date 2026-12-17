@@ -104,9 +104,10 @@ geometry_msgs__msg__Vector3 IMU::readGyroscope()
     }
 
     imu_.getDataFromRegisters(evt_);
-    gyro_.x = evt_.gyro[0] * deg_to_rad_ - gyro_cal_.x;
-    gyro_.y = evt_.gyro[1] * deg_to_rad_ - gyro_cal_.y;
-    gyro_.z = evt_.gyro[2] * deg_to_rad_ - gyro_cal_.z;
+    float gyro_scale = 2000.0 / 32768.0; // raw LSB -> dps, matches startGyro(100, 2000) FSR
+    gyro_.x = evt_.gyro[0] * gyro_scale * deg_to_rad_ - gyro_cal_.x;
+    gyro_.y = evt_.gyro[1] * gyro_scale * deg_to_rad_ - gyro_cal_.y;
+    gyro_.z = evt_.gyro[2] * gyro_scale * deg_to_rad_ - gyro_cal_.z;
     return gyro_;
 }
 
