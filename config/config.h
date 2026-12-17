@@ -39,10 +39,10 @@
 #define MOTOR_OPERATING_VOLTAGE 12      // Nominal motor operating voltage
 #define MOTOR_POWER_MAX_VOLTAGE 12      // Maximum battery voltage (for PWM scaling)
 #define MOTOR_POWER_MEASURED_VOLTAGE 12 // Current measured voltage (for calibration)
-#define COUNTS_PER_REV1 450             // Encoder ticks per revolution (wheel 1)
-#define COUNTS_PER_REV2 450             // Encoder ticks per revolution (wheel 2)
-#define COUNTS_PER_REV3 450             // Encoder ticks per revolution (wheel 3)
-#define COUNTS_PER_REV4 450             // Encoder ticks per revolution (wheel 4)
+#define COUNTS_PER_REV1 293             // Encoder ticks per revolution (wheel 1)
+#define COUNTS_PER_REV2 293             // Encoder ticks per revolution (wheel 2)
+#define COUNTS_PER_REV3 293             // Encoder ticks per revolution (wheel 3)
+#define COUNTS_PER_REV4 293             // Encoder ticks per revolution (wheel 4)
 #define WHEEL_DIAMETER 0.0560           // Wheel diameter in meters (used for distance calc)
 #define LR_WHEELS_DISTANCE 0.224        // Distance between left and right wheels (wheelbase)
 #define PWM_BITS 10                     // PWM resolution: 12 bits = 4096 steps (0-4095)
@@ -56,9 +56,9 @@
 // motor response and desired performance characteristics.
 // ============================================================================
 
-#define K_P 0.6         // Proportional gain (quick response)
-#define K_I 0.8         // Integral gain (steady-state error correction)
-#define K_D 0.5         // Derivative gain (damping, reduces overshoot)
+#define K_P 0.35        // Proportional gain (quick response)
+#define K_I 0.25        // Integral gain (steady-state error correction)
+#define K_D 1.0         // Derivative gain (damping, reduces overshoot)
 #define USE_SHORT_BRAKE // Enable short braking mode for faster stopping
 
 /*
@@ -147,9 +147,11 @@ ROBOT MOTOR ORIENTATION
 // voltage divider formula: V_battery = ADC_raw * multiplier
 // ============================================================================
 
-// Voltage divider: 10kΩ (R13) + 3.3kΩ (R16) resistors
-// Formula: Multiplier = (R13 + R16) / R16 = (10 + 3.3) / 3.3 = 4.03
-#define BATTERY_ADJUST(v) ((v) * (3.3 / 4096 * (10 + 3.3) / 3.3))
+// Voltage divider: nominally 10kΩ (R13) + 3.3kΩ (R16), giving multiplier
+// (R13 + R16) / R16 = 4.03. Calibrated 2026-09-02 against a multimeter
+// (firmware read 12.96V vs 12.43V actual) — actual divider ratio measured
+// at 3.865, consistent with R13 tolerance (~9.45kΩ instead of nominal 10kΩ).
+#define BATTERY_ADJUST(v) ((v) * (3.3 / 4096 * 3.865))
 
 #define BATTERY_DIP 0.98 // Alert threshold: 98% of nominal voltage (11.76V for 12V)
 
