@@ -20,6 +20,10 @@
 #include <WiFi.h>
 #include <WiFiMulti.h>
 
+#ifndef WIFI_RETRY_MS
+#define WIFI_RETRY_MS 30000UL // background reconnect attempt period when WiFi is down
+#endif
+
 #ifndef WIFI_CONNECT_TIMEOUT_MS
 #define WIFI_CONNECT_TIMEOUT_MS 30000UL
 #endif
@@ -74,17 +78,17 @@ bool initWifis(void)
     return WiFi.status() == WL_CONNECTED;
 }
 
+// Called from every loop() pass, also while the robot drives: must never block.
+// WiFiMulti::run() would scan (seconds) once the link drops, and roaming
+// (disconnect on low RSSI) triggered that on purpose, freezing the control loop
+// with motors on. WiFi only carries syslog, so instead just retry the first AP
+// in the background; WiFi.begin() returns immediately.
 void runWifis(void)
 {
-    static uint8_t dis_bssid[6]; // check previous disconnected bssid to avoid repeated disconnection
-    uint8_t *bssid;
-
 #ifdef WIFI_MONITOR
     EXECUTE_EVERY_N_MS(WIFI_MONITOR * 60 * 1000, syslog(LOG_INFO, "%s ssid %s rssi %d",
                                                         __FUNCTION__, WiFi.SSID(), WiFi.RSSI()));
 #endif
-    // when wifi signal is too weak, disconnect current ap and scan for strongest signal
-    EXECUTE_EVERY_N_MS(2000, (WiFi.RSSI() < LOW_RSSI && (bssid = WiFi.BSSID(), memcmp(dis_bssid, bssid, 6))) ? (memcpy(dis_bssid, bssid, 6), WiFi.disconnect()) : 0);
-    wifiMulti.run();
+    EXECUTE_EVERY_N_MS(WIFI_RETRY_MS, if (WiFi.status() != WL_CONNECTED) WiFi.begin(wifi_ap_list[0][0], wifi_ap_list[0][1]));
 }
 #endif // WIFI_AP_LIST

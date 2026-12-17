@@ -14,10 +14,6 @@
 #ifndef WIFIS_H
 #define WIFIS_H
 
-#ifndef LOW_RSSI
-#define LOW_RSSI -75 // when wifi signal is too low, disconnect current ap and scan for strongest signal
-#endif
-
 #ifdef WIFI_AP_LIST
 bool initWifis(void);
 void runWifis(void);
