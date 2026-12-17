@@ -157,8 +157,10 @@ ROBOT MOTOR ORIENTATION
 
 // Optional battery monitoring (uncomment to enable)
 #define BATTERY_CAP 1.86 // Battery capacity in Amp-hours
-#define BATTERY_MIN 6.0  // Minimum safe voltage (protects LiPo: 3.0V/cell)
-#define BATTERY_MAX 8.4  // Maximum voltage (LiPo fully charged: 4.2V/cell)
+#define BATTERY_MIN 9.0  // 3S pack empty: 3.0V/cell (0%)
+#define BATTERY_MAX 12.6 // 3S pack full: 4.2V/cell (100%)
+// Below 10% (~10.4V on this curve) motors are cut off and stay off until the
+// charge reads above 20% again; below 15% (~10.5V) a low-battery beep sounds.
 
 // ============================================================================
 // 6. COMMUNICATION & SERIAL

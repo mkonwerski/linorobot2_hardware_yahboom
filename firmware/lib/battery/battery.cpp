@@ -28,6 +28,12 @@ sensor_msgs__msg__BatteryState getBattery()
 
 static inline float sigmoidal(float voltage, float minVoltage, float maxVoltage)
 {
+    // pow() of a negative base is NaN, which would hide a flat battery from the
+    // low-battery checks, so clamp outside [minVoltage, maxVoltage].
+    if (maxVoltage <= minVoltage || voltage <= minVoltage)
+        return 0.0f;
+    if (voltage >= maxVoltage)
+        return 100.0f;
     float result = 105 - (105 / (1 + pow(1.724 * (voltage - minVoltage) / (maxVoltage - minVoltage), 5.5)));
     return fmin(result, 100.0f);
 }

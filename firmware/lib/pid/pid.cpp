@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#include <math.h>
 #include "Arduino.h"
 #include "pid.h"
 
@@ -25,6 +26,12 @@ PID::PID(float min_val, float max_val, float kp, float ki, float kd) : min_val_(
 
 double PID::compute(float setpoint, float measured_value)
 {
+    if (!isfinite(setpoint) || !isfinite(measured_value))
+    {
+        reset();
+        return 0.0;
+    }
+
     double error = setpoint - measured_value;
     derivative_ = error - prev_error_;
 
@@ -47,6 +54,13 @@ double PID::compute(float setpoint, float measured_value)
     prev_error_ = error;
 
     return pid;
+}
+
+void PID::reset()
+{
+    integral_ = 0.0;
+    derivative_ = 0.0;
+    prev_error_ = 0.0;
 }
 
 void PID::updateConstants(float kp, float ki, float kd)

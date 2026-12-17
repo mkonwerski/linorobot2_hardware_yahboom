@@ -118,6 +118,7 @@ rcl_timer_t control_timer;
 
 unsigned long prev_cmd_time = 0;
 unsigned long prev_odom_update = 0;
+bool battery_cutoff = false; // set below 10% charge, cleared above 20%
 float prev_voltage;
 
 enum states
@@ -161,6 +162,11 @@ void fullStop()
     twist_msg.linear.y = 0.0;
     twist_msg.angular.z = 0.0;
 
+    motor1_pid.reset();
+    motor2_pid.reset();
+    motor3_pid.reset();
+    motor4_pid.reset();
+
     motor1_controller.brake();
     motor2_controller.brake();
     motor3_controller.brake();
@@ -169,6 +175,7 @@ void fullStop()
 
 void rclErrorLoop()
 {
+    fullStop(); // never sit in the error loop with motors still driven
     while (true)
     {
         flashLED(2); // flash 2 times
@@ -180,6 +187,11 @@ void rclErrorLoop()
 
 void moveBase()
 {
+    // hard stop (brake, no PID) on battery cutoff or a non-finite command
+    bool hard_stop = battery_cutoff || !isfinite(twist_msg.linear.x) || !isfinite(twist_msg.linear.y) ||
+                     !isfinite(twist_msg.angular.z);
+    if (hard_stop)
+        fullStop();
     // brake if there's no command received, or when it's only the first command sent
     if (((millis() - prev_cmd_time) >= 200))
     {
@@ -202,10 +214,13 @@ void moveBase()
 
     // the required rpm is capped at -/+ MAX_RPM to prevent the PID from having too much error
     // the PWM value sent to the motor driver is the calculated PID based on required RPM vs measured RPM
-    motor1_controller.spin(motor1_pid.compute(req_rpm.motor1, current_rpm1));
-    motor2_controller.spin(motor2_pid.compute(req_rpm.motor2, current_rpm2));
-    motor3_controller.spin(motor3_pid.compute(req_rpm.motor3, current_rpm3));
-    motor4_controller.spin(motor4_pid.compute(req_rpm.motor4, current_rpm4));
+    if (!hard_stop)
+    {
+        motor1_controller.spin(motor1_pid.compute(req_rpm.motor1, current_rpm1));
+        motor2_controller.spin(motor2_pid.compute(req_rpm.motor2, current_rpm2));
+        motor3_controller.spin(motor3_pid.compute(req_rpm.motor3, current_rpm3));
+        motor4_controller.spin(motor4_pid.compute(req_rpm.motor4, current_rpm4));
+    }
 
     Kinematics::velocities current_vel = kinematics.getVelocities(
         current_rpm1,
@@ -216,6 +231,8 @@ void moveBase()
     unsigned long now = millis();
     float vel_dt = (now - prev_odom_update) / 1000.0;
     prev_odom_update = now;
+    if (vel_dt > 0.5f) // stale timestamp after a reconnect or stall: skip this step
+        vel_dt = 0.0f;
     odometry.update(
         vel_dt,
         current_vel.linear_x,
@@ -251,6 +268,11 @@ struct timespec getTime()
 
 void twistCallback(const void *msgin)
 {
+    if (!isfinite(twist_msg.linear.x) || !isfinite(twist_msg.linear.y) || !isfinite(twist_msg.angular.z))
+    {
+        fullStop(); // reject the command; prev_cmd_time not refreshed, so the timeout holds
+        return;
+    }
     setLed(!getLed());
 
     prev_cmd_time = millis();
@@ -342,6 +364,9 @@ void publishData()
         {
             if (battery_msg.percentage < 0.10f)
             {
+                if (!battery_cutoff)
+                    syslog(LOG_ERR, "%s battery cutoff %.2fV", __FUNCTION__, battery_msg.voltage);
+                battery_cutoff = true; // latched: moveBase() keeps motors stopped
                 fullStop();
                 alarmSet(ALARM_ERROR);
             }
@@ -354,6 +379,8 @@ void publishData()
             {
                 low_battery_active = false;
             }
+            if (battery_cutoff && battery_msg.percentage > 0.20f)
+                battery_cutoff = false; // recovered well above the cutoff (e.g. charged)
         }
         RCSOFTCHECK(rcl_publish(&battery_publisher, &battery_msg, NULL));
     });
@@ -512,6 +539,7 @@ bool createEntities()
 
     // synchronize time with the agent
     syncTime();
+    prev_odom_update = millis();
     setLed(HIGH);
 
     return true;
