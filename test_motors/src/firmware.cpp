@@ -119,12 +119,36 @@ void setup()
 
 void loop() {
     static unsigned tk = 0; // tick
-    const unsigned run_time = 8; // run time of each motor
+    const unsigned run_time = 5; // run time of each motor
     const unsigned cycle = run_time * total_motors;
+    const unsigned num_cycles = 1; // stop after this many forward+reverse cycles
+    const unsigned total_ticks = 2 * cycle * num_cycles; // 2x: one forward pass + one reverse pass
+    const int pwm_max = ((1 << PWM_BITS) - 1) / 2; // half speed
+    static float max_rpm, stopping;
+    static bool done = false;
+
+    if (tk >= total_ticks) {
+        if (!done) {
+            motor1_controller.spin(0);
+            motor2_controller.spin(0);
+            motor3_controller.spin(0);
+            motor4_controller.spin(0);
+            Serial.printf("Test complete: %u cycles done\n", num_cycles);
+            syslog(LOG_INFO, "Test complete: %u cycles done\n", num_cycles);
+            done = true;
+        }
+        // Idle telemetry: motors are stopped, but encoders keep counting.
+        // Rotate a wheel by hand and compare the raw count delta to COUNTS_PER_REVx.
+        Serial.printf("ENCODER RAW %ld %ld %ld %ld\n",
+            (long)motor1_encoder.read(), (long)motor2_encoder.read(),
+            (long)motor3_encoder.read(), (long)motor4_encoder.read());
+        delay(300);
+        runWifis();
+        return;
+    }
+
     unsigned current_motor = tk / run_time % total_motors;
     unsigned direction = tk / cycle % 2; // 0 forward, 1 reverse
-    const int pwm_max = (1 << PWM_BITS) - 1;
-    static float max_rpm, stopping;
 
     setLed(direction ? LOW : HIGH);
     motor1_controller.spin((current_motor == 0) ? (direction ? -pwm_max : pwm_max) : 0);
