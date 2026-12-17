@@ -60,6 +60,6 @@ Stan wyjściowy: piny ustawione, kierunek obrotu kół (`MOTORx_INV`) potwierdzo
 - Brak wielu plików `config/custom/*_config.h` — jest tylko `config/config.h`
 - Brak transportu WiFi dla micro-ROS (`AGENT_IP`/`AGENT_PORT`) — tylko serial/USB. WiFi (`WIFI_SSID`/`WIFI_PASSWORD`) służy wyłącznie do opcjonalnego syslogu, nie do transportu micro-ROS
 - Brak magnetometru (`USE_*_MAG`, `MAG_BIAS`) — usunięty z kodu
-- Brak generycznego sterownika 2-IN (L298N/TB6612) — tylko BTS7960
+- Brak generycznego sterownika 2-IN (L298N/TB6612) — tylko jeden sterownik silników: AT8236 na płytce (podwójne PWM IN_A/IN_B, bez pinu enable; upstream nazywa ten schemat `USE_BTS7960_MOTOR_DRIVER`, bo BTS7960 steruje się tak samo — potwierdzone wzrokowo na płytce 2026-12-17, to AT8236, nie BTS7960)
 - Brak wyboru MCU (Pico/ESP32/ESP32-S2) — zablokowane na Yahboom ESP32-S3
 - Brak Arduino OTA

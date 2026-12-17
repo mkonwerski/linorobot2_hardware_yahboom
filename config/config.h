@@ -120,6 +120,10 @@ ROBOT MOTOR ORIENTATION
 #define MOTOR4_ENCODER_B 2
 
 
+// Motor driver: on-board AT8236 H-bridge, one per motor, two PWM inputs each
+// (IN_A/IN_B), no enable pin. IN_A=IN_B=high brakes (USE_SHORT_BRAKE), both low
+// coasts. Low-current part (a few A, not BTS7960-class), mind stalled wheels.
+
 // Motor 1 control pins
 #define MOTOR1_IN_A 4 // Motor 1 direction control A
 #define MOTOR1_IN_B 5 // Motor 1 direction control B

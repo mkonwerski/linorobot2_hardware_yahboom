@@ -15,6 +15,7 @@
 #ifndef DEFAULT_MOTOR
 #define DEFAULT_MOTOR
 
+// Board's AT8236 H-bridge: two PWM inputs per motor (IN_A/IN_B), no enable pin.
 class Motor
 {
 public:
