@@ -619,6 +619,9 @@ void loop()
         EXECUTE_EVERY_N_MS(500, state = (RMW_RET_OK == rmw_uros_ping_agent(100, 1)) ? AGENT_AVAILABLE : WAITING_AGENT;);
         break;
     case AGENT_AVAILABLE:
+        // The agent answering means the RPi is up (it may boot after this board),
+        // and motors are stopped, so a blocking mDNS lookup is harmless here.
+        syslogResolveServer();
         syslog(LOG_INFO, "%s agent available %lu", __FUNCTION__, millis());
         state = (true == createEntities()) ? AGENT_CONNECTED : WAITING_AGENT;
         if (state == AGENT_CONNECTED)

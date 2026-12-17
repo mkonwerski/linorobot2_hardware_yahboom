@@ -4,3 +4,5 @@
 **/.gitignore
 **/compile_commands.json
 CLAUDE.md
+config/wifi_secrets.h
+__pycache__/

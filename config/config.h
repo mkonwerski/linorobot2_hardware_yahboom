@@ -186,14 +186,19 @@ ROBOT MOTOR ORIENTATION
 // USB/serial only — there is no WiFi transport for micro-ROS.
 // ============================================================================
 
-// Optional WiFi configuration (uncomment to enable)
-// #define WIFI_AP_LIST {{"SSID_1", "PASSWORD_1"}, {"SSID_2", "PASSWORD_2"}, {NULL}}
+// Optional WiFi configuration. Credentials live in config/wifi_secrets.h
+// (gitignored, never commit it); WiFi stays off if that file is missing:
+//   #define WIFI_AP_LIST {{"SSID_1", "PASSWORD_1"}, {"SSID_2", "PASSWORD_2"}, {NULL}}
+#if __has_include("wifi_secrets.h")
+#include "wifi_secrets.h"
+#endif
 #define WIFI_MONITOR 2 // WiFi signal strength sampling period (seconds)
 
 // Syslog remote logging (uncomment to enable)
-// #define USE_SYSLOG
-#define SYSLOG_SERVER {192, 168, 1, 100} // Syslog server IP address
-#define SYSLOG_PORT 514                  // Standard syslog port
+#define USE_SYSLOG
+#define SYSLOG_SERVER {192, 168, 18, 121} // Syslog server IP address (RPi) — fallback if mDNS lookup fails
+#define SYSLOG_SERVER_MDNS "ros" // mDNS hostname of the syslog server (RPi = ros.local, needs avahi); resolved once at WiFi init
+#define SYSLOG_PORT 5140                  // Syslog port (unprivileged listener on RPi)
 #define DEVICE_HOSTNAME "YB_board"       // Device identifier in logs
 #define APP_NAME "hardware"              // Application name in logs
 

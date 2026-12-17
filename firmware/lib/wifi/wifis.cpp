@@ -62,6 +62,8 @@ bool initWifis(void)
 
     if (WiFi.status() == WL_CONNECTED)
     {
+        // Resolve the syslog server by name first, so the logs below already go there.
+        syslogResolveServer();
         Serial.println("WIFI connected");
         Serial.print("IP address: ");
         Serial.println(WiFi.localIP());
