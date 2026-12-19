@@ -44,7 +44,7 @@
 #define COUNTS_PER_REV3 293             // Encoder ticks per revolution (wheel 3)
 #define COUNTS_PER_REV4 293             // Encoder ticks per revolution (wheel 4)
 #define WHEEL_DIAMETER 0.0676           // Wheel diameter in meters; calibrated 2026-12-19 from three 1 m tape-measured runs (105.4/106.2/106.5 cm vs odom 102.7/102.9/103.4)
-#define LR_WHEELS_DISTANCE 0.224        // Distance between left and right wheels (wheelbase)
+#define LR_WHEELS_DISTANCE 0.199        // Effective left-right wheel distance; calibrated 2026-12-19 from 360 deg left turns at 0.5 rad/s, odom vs gyro (0.224: 365.5/427.7; 0.191: 365.0/351.2; 0.199: 365.0/372.4; 0.196: 362.8/355.4), run-to-run scatter ~2%
 #define PWM_BITS 10                     // PWM resolution: 12 bits = 4096 steps (0-4095)
 #define PWM_FREQUENCY 20000             // PWM frequency in Hz (20kHz)
 #define SERVO_BITS 12                   // Servo PWM resolution (if using servo actuators)
