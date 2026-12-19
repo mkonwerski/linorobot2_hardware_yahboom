@@ -38,7 +38,7 @@
 #define MAX_RPM_RATIO 0.85              // Safety limiter: max RPM allowed = MOTOR_MAX_RPM * MAX_RPM_RATIO
 #define MOTOR_OPERATING_VOLTAGE 12      // Nominal motor operating voltage
 #define MOTOR_POWER_MAX_VOLTAGE 12      // Maximum battery voltage (for PWM scaling)
-#define MOTOR_POWER_MEASURED_VOLTAGE 12 // Current measured voltage (for calibration)
+#define MOTOR_POWER_MEASURED_VOLTAGE 12 // Measured motor supply voltage; used only by the Teensy calibration utility (calibration/), ignored by the ESP32 firmware
 #define COUNTS_PER_REV1 293             // Encoder ticks per revolution (wheel 1)
 #define COUNTS_PER_REV2 293             // Encoder ticks per revolution (wheel 2)
 #define COUNTS_PER_REV3 293             // Encoder ticks per revolution (wheel 3)
