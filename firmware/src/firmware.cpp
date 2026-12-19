@@ -12,6 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 #include <Arduino.h>
+#include <esp_timer.h>
 
 #if !defined(ARDUINO_ARCH_ESP32) && !defined(ESP32)
 #error "This firmware targets ESP32 only."
@@ -66,6 +67,24 @@
 #endif
 #ifndef RANGE_TIMER
 #define RANGE_TIMER 100 // 10Hz
+#endif
+// Agent liveness (ported from upstream c714144): a single lost ping no longer drops
+// the session; only AGENT_LOSS_MS of continuous ping failures does. Motors don't
+// depend on this: moveBase() brakes 200 ms after the last cmd_vel either way.
+#ifndef AGENT_PING_INTERVAL_MS
+#define AGENT_PING_INTERVAL_MS 200
+#endif
+#ifndef AGENT_PING_TIMEOUT_MS
+#define AGENT_PING_TIMEOUT_MS 100
+#endif
+#ifndef AGENT_PING_ATTEMPTS
+#define AGENT_PING_ATTEMPTS 1
+#endif
+#ifndef AGENT_LOSS_MS
+#define AGENT_LOSS_MS 1000
+#endif
+#ifndef TIME_RESYNC_MS
+#define TIME_RESYNC_MS 30000 // periodic agent clock resync; 0 disables
 #endif
 
 #ifndef RCSOFTCHECK
@@ -123,6 +142,8 @@ unsigned long prev_cmd_time = 0;
 unsigned long prev_odom_update = 0;
 bool battery_cutoff = false; // set below 10% charge, cleared above 20%
 float prev_voltage;
+static bool ping_failing = false;
+static unsigned long ping_fail_since_ms = 0;
 
 enum states
 {
@@ -190,13 +211,18 @@ void rclErrorLoop()
 
 void moveBase()
 {
-    // hard stop (brake, no PID) on battery cutoff or a non-finite command
-    bool hard_stop = battery_cutoff || !isfinite(twist_msg.linear.x) || !isfinite(twist_msg.linear.y) ||
-                     !isfinite(twist_msg.angular.z);
+    // No cmd_vel for 200 ms (agent lost, publisher gone): hard stop too. Regulating to
+    // zero through the PID is not enough here: the integral left over from driving
+    // pushes the wheels forward again once they slow down, and with a dead agent the
+    // control loop runs at only a few Hz, so that integral took ~1.5 s to decay.
+    bool cmd_timeout = (millis() - prev_cmd_time) >= 200;
+    // hard stop (brake, no PID) on battery cutoff, a non-finite command or a command timeout
+    bool hard_stop = battery_cutoff || cmd_timeout || !isfinite(twist_msg.linear.x) ||
+                     !isfinite(twist_msg.linear.y) || !isfinite(twist_msg.angular.z);
     if (hard_stop)
         fullStop();
     // brake if there's no command received, or when it's only the first command sent
-    if (((millis() - prev_cmd_time) >= 200))
+    if (cmd_timeout)
     {
         twist_msg.linear.x = 0.0;
         twist_msg.linear.y = 0.0;
@@ -243,29 +269,51 @@ void moveBase()
         current_vel.angular_z);
 }
 
-bool syncTime()
+// Message timestamps are the monotonic esp_timer clock plus an offset to the agent's
+// epoch (ported from upstream c714144). The offset is set at connect and refreshed
+// every TIME_RESYNC_MS so crystal drift doesn't accumulate over long sessions;
+// CLOCK_REALTIME is never touched.
+#define TIME_EPOCH_MIN_S 1700000000LL // 2023-11: reject an unsynced/implausible agent clock
+static int64_t epoch_offset_us = 0;
+static bool time_synced = false;
+
+bool syncTime(int timeout_ms)
 {
-    const int timeout_ms = 1000;
-    if (rmw_uros_epoch_synchronized())
-        return true; // synchronized previously
-    // get the current time from the agent
-    RCCHECK(rmw_uros_sync_session(timeout_ms));
-    if (rmw_uros_epoch_synchronized())
+    if (rmw_uros_sync_session(timeout_ms) != RMW_RET_OK || !rmw_uros_epoch_synchronized())
+        return false;
+    const int64_t epoch_us = rmw_uros_epoch_nanos() / 1000;
+    const int64_t now_us = esp_timer_get_time();
+    const int64_t epoch_s = epoch_us / 1000000;
+    if (epoch_s < TIME_EPOCH_MIN_S || epoch_s > INT32_MAX)
     {
-        int64_t time_ns = rmw_uros_epoch_nanos();
-        timespec tp;
-        tp.tv_sec = time_ns / 1000000000;
-        tp.tv_nsec = time_ns % 1000000000;
-        clock_settime(CLOCK_REALTIME, &tp);
-        return true;
+        syslog(LOG_WARNING, "%s implausible epoch %lld s refused %lu", __FUNCTION__, (long long)epoch_s, millis());
+        return false;
     }
-    return false;
+    epoch_offset_us = epoch_us - now_us;
+    time_synced = true;
+    return true;
+}
+
+// Called from loop() while connected: retry every second until the first sync
+// succeeds, then refresh every TIME_RESYNC_MS. Short timeout keeps loop() responsive.
+void resyncTime()
+{
+    if (!time_synced)
+    {
+        EXECUTE_EVERY_N_MS(1000, { syncTime(50); });
+    }
+    else if (TIME_RESYNC_MS > 0)
+    {
+        EXECUTE_EVERY_N_MS(TIME_RESYNC_MS, { syncTime(50); });
+    }
 }
 
 struct timespec getTime()
 {
     struct timespec tp = {0};
-    clock_gettime(CLOCK_REALTIME, &tp);
+    const int64_t us = esp_timer_get_time() + epoch_offset_us;
+    tp.tv_sec = (time_t)(us / 1000000);
+    tp.tv_nsec = (long)((us % 1000000) * 1000);
     return tp;
 }
 
@@ -550,8 +598,9 @@ bool createEntities()
 #endif
     RCCHECK(rclc_executor_add_timer(&executor, &control_timer));
 
-    // synchronize time with the agent
-    syncTime();
+    // synchronize time with the agent (if this fails, resyncTime() retries from loop())
+    time_synced = false;
+    syncTime(1000);
     prev_odom_update = millis();
     setLed(HIGH);
 
@@ -664,6 +713,7 @@ void loop()
         // and motors are stopped, so a blocking mDNS lookup is harmless here.
         syslogResolveServer();
         syslog(LOG_INFO, "%s agent available %lu", __FUNCTION__, millis());
+        ping_failing = false;
         state = (true == createEntities()) ? AGENT_CONNECTED : WAITING_AGENT;
         if (state == AGENT_CONNECTED)
         {
@@ -676,7 +726,25 @@ void loop()
         }
         break;
     case AGENT_CONNECTED:
-        EXECUTE_EVERY_N_MS(200, state = (RMW_RET_OK == rmw_uros_ping_agent(100, 1)) ? AGENT_CONNECTED : AGENT_DISCONNECTED;);
+        resyncTime();
+        EXECUTE_EVERY_N_MS(AGENT_PING_INTERVAL_MS, {
+            if (RMW_RET_OK == rmw_uros_ping_agent(AGENT_PING_TIMEOUT_MS, AGENT_PING_ATTEMPTS))
+            {
+                if (ping_failing)
+                    syslog(LOG_INFO, "%s agent ping recovered after %lu ms", __FUNCTION__, millis() - ping_fail_since_ms);
+                ping_failing = false;
+            }
+            else if (!ping_failing)
+            {
+                ping_failing = true;
+                ping_fail_since_ms = millis();
+            }
+            else if (millis() - ping_fail_since_ms >= (unsigned long)(AGENT_LOSS_MS))
+            {
+                ping_failing = false;
+                state = AGENT_DISCONNECTED;
+            }
+        });
         if (state == AGENT_CONNECTED)
         {
             rclc_executor_spin_some(&executor, RCL_MS_TO_NS(100));
@@ -684,6 +752,7 @@ void loop()
         break;
     case AGENT_DISCONNECTED:
         syslog(LOG_INFO, "%s agent disconnected %lu", __FUNCTION__, millis());
+        ping_failing = false;
         fullStop();
         alarmSet(ALARM_ROS_LOST);
         destroyEntities();
