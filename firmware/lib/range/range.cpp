@@ -5,7 +5,7 @@
 
 // define sound speed in m/uS
 #define SOUND_SPEED 0.000343
-#define TIMEOUT 5000         // uS
+#define TIMEOUT 10000        // uS (~1.6 m max range; blocks control loop at most 10 ms every RANGE_TIMER)
 #define FOV (15 * 0.0174533) // field of view rad
 #define MIN_RANGE 0.05       // 2cm
 #define MAX_RANGE (SOUND_SPEED * TIMEOUT / 2 * 0.95)

@@ -43,7 +43,7 @@
 #define COUNTS_PER_REV2 293             // Encoder ticks per revolution (wheel 2)
 #define COUNTS_PER_REV3 293             // Encoder ticks per revolution (wheel 3)
 #define COUNTS_PER_REV4 293             // Encoder ticks per revolution (wheel 4)
-#define WHEEL_DIAMETER 0.0560           // Wheel diameter in meters (used for distance calc)
+#define WHEEL_DIAMETER 0.0676           // Wheel diameter in meters; calibrated 2026-12-19 from three 1 m tape-measured runs (105.4/106.2/106.5 cm vs odom 102.7/102.9/103.4)
 #define LR_WHEELS_DISTANCE 0.224        // Distance between left and right wheels (wheelbase)
 #define PWM_BITS 10                     // PWM resolution: 12 bits = 4096 steps (0-4095)
 #define PWM_FREQUENCY 20000             // PWM frequency in Hz (20kHz)
