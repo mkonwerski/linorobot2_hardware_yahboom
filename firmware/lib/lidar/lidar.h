@@ -17,5 +17,8 @@
 void poweronLidar(void);
 void poweroffLidar(void);
 void initLidar(void);
+// Look up LIDAR_SERVER_MDNS (if defined) and send lidar UDP there instead of
+// the fixed LIDAR_SERVER IP. Blocks up to ~1 s; no-op while WiFi is down.
+void lidarResolveServer(void);
 
 #endif

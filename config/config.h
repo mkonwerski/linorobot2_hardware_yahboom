@@ -209,11 +209,18 @@ ROBOT MOTOR ORIENTATION
 #define APP_NAME "hardware"              // Application name in logs
 
 // LiDAR sensor configuration (optional)
-// #define USE_LIDAR_UDP // Send LiDAR data over UDP instead of serial
-#define LIDAR_RXD 2                     // LiDAR serial RX pin
-#define LIDAR_SERIAL 1                  // UART port number for LiDAR
-#define LIDAR_BAUDRATE 230400           // LiDAR serial baud rate
-#define LIDAR_SERVER {192, 168, 1, 100} // Network server for UDP data
+// LD19P (D300) on the board's lidar header (5V, GND, TX, RX). The LD19 plug
+// order (Tx, PWM, GND, P5V) does NOT match the header: a re-pinned cable is
+// needed. Verified on hardware: lidar Tx lands on GPIO17 (header "TX"), not
+// GPIO18 as Yahboom's MS200 docs suggest; PWM is left unconnected (lidar
+// self-regulates ~10 Hz). Raw bytes are forwarded over WiFi UDP to the RPi,
+// where ldlidar_stl_ros2 (comm_mode udp_server) turns them into /scan.
+#define USE_LIDAR_UDP                     // Forward LiDAR serial data over WiFi UDP
+#define LIDAR_RXD 17                      // LiDAR serial RX pin (lidar TX)
+#define LIDAR_SERIAL 1                    // UART port number for LiDAR
+#define LIDAR_BAUDRATE 230400             // LiDAR serial baud rate
+#define LIDAR_SERVER {192, 168, 18, 121}  // RPi receiving the UDP data — fallback if mDNS lookup fails
+#define LIDAR_SERVER_MDNS "ros"           // mDNS hostname of the lidar UDP receiver (RPi = ros.local, needs avahi); resolved at WiFi init and on agent connect
 #define LIDAR_PORT 8889                 // Network port for UDP data
 
 // ============================================================================

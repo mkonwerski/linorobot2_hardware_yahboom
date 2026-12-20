@@ -648,6 +648,7 @@ void setup()
     esp_task_wdt_add(NULL);               // add current thread to WDT watch
 #endif
     initWifis();
+    lidarResolveServer(); // lidar UDP destination by mDNS name (fallback: LIDAR_SERVER)
     i2cdetect();
     initPwm();
     initLed();
@@ -712,6 +713,7 @@ void loop()
         // The agent answering means the RPi is up (it may boot after this board),
         // and motors are stopped, so a blocking mDNS lookup is harmless here.
         syslogResolveServer();
+        lidarResolveServer();
         syslog(LOG_INFO, "%s agent available %lu", __FUNCTION__, millis());
         ping_failing = false;
         state = (true == createEntities()) ? AGENT_CONNECTED : WAITING_AGENT;

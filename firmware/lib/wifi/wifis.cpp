@@ -81,7 +81,7 @@ bool initWifis(void)
 // Called from every loop() pass, also while the robot drives: must never block.
 // WiFiMulti::run() would scan (seconds) once the link drops, and roaming
 // (disconnect on low RSSI) triggered that on purpose, freezing the control loop
-// with motors on. WiFi only carries syslog, so instead just retry the first AP
+// with motors on. WiFi only carries syslog and lidar UDP, so instead just retry the first AP
 // in the background; WiFi.begin() returns immediately.
 void runWifis(void)
 {

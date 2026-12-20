@@ -15,16 +15,13 @@ void syslog(uint16_t priority, const char *fmt, ...)
 };
 
 #if defined(SYSLOG_SERVER_MDNS) && defined(WIFI_AP_LIST)
-#include <ESPmDNS.h>
 #include <WiFi.h>
+#include "mdns_lookup.h"
 void syslogResolveServer(void)
 {
   if (WiFi.status() != WL_CONNECTED)
     return;
-  static bool mdns_started = false;
-  if (!mdns_started)
-    mdns_started = MDNS.begin(DEVICE_HOSTNAME);
-  IPAddress ip = mdns_started ? MDNS.queryHost(SYSLOG_SERVER_MDNS, 1000) : IPAddress();
+  IPAddress ip = mdnsQueryHost(SYSLOG_SERVER_MDNS);
   if (ip != IPAddress())
   {
     syslogv.server(ip, SYSLOG_PORT);
