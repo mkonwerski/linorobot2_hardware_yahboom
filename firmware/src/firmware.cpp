@@ -68,6 +68,18 @@
 #ifndef RANGE_TIMER
 #define RANGE_TIMER 100 // 10Hz
 #endif
+// Stall guard: a wheel driven at >= STALL_PWM while turning slower than STALL_RPM
+// for STALL_MS stops the whole base (latched, ALARM_ERROR) to protect the
+// low-current AT8236 drivers. A zero cmd_vel clears it. STALL_MS 0 disables it.
+#ifndef STALL_MS
+#define STALL_MS 500
+#endif
+#ifndef STALL_PWM
+#define STALL_PWM (PWM_MAX * 8 / 10)
+#endif
+#ifndef STALL_RPM
+#define STALL_RPM 3.0f
+#endif
 // Agent liveness (ported from upstream c714144): a single lost ping no longer drops
 // the session; only AGENT_LOSS_MS of continuous ping failures does. Motors don't
 // depend on this: moveBase() brakes 200 ms after the last cmd_vel either way.
@@ -141,6 +153,7 @@ rcl_timer_t control_timer;
 unsigned long prev_cmd_time = 0;
 unsigned long prev_odom_update = 0;
 bool battery_cutoff = false; // set below 10% charge, cleared above 20%
+volatile bool stall_latched = false; // set by checkStall(), cleared by a zero cmd_vel
 float prev_voltage;
 static bool ping_failing = false;
 static unsigned long ping_fail_since_ms = 0;
@@ -209,6 +222,36 @@ void rclErrorLoop()
     }
 }
 
+// Called each control cycle with the PWM just applied and the measured rpm.
+void checkStall(const int pwm[4], const float rpm[4])
+{
+#if STALL_MS > 0
+    static unsigned long since[4] = {0, 0, 0, 0}; // 0 = not stalling
+    unsigned long now = millis();
+    for (int i = 0; i < 4; i++)
+    {
+        if (abs(pwm[i]) < STALL_PWM || fabsf(rpm[i]) >= STALL_RPM)
+        {
+            since[i] = 0;
+            continue;
+        }
+        if (since[i] == 0)
+            since[i] = now ? now : 1;
+        else if (now - since[i] >= STALL_MS)
+        {
+            stall_latched = true;
+            fullStop();
+            alarmSet(ALARM_ERROR);
+            syslog(LOG_ERR, "%s motor %d stalled: pwm %d rpm %.1f for %lu ms, base stopped until zero cmd_vel",
+                   __FUNCTION__, i + 1, pwm[i], rpm[i], now - since[i]);
+            for (int j = 0; j < 4; j++)
+                since[j] = 0;
+            return;
+        }
+    }
+#endif
+}
+
 void moveBase()
 {
     // No cmd_vel for 200 ms (agent lost, publisher gone): hard stop too. Regulating to
@@ -216,8 +259,8 @@ void moveBase()
     // pushes the wheels forward again once they slow down, and with a dead agent the
     // control loop runs at only a few Hz, so that integral took ~1.5 s to decay.
     bool cmd_timeout = (millis() - prev_cmd_time) >= 200;
-    // hard stop (brake, no PID) on battery cutoff, a non-finite command or a command timeout
-    bool hard_stop = battery_cutoff || cmd_timeout || !isfinite(twist_msg.linear.x) ||
+    // hard stop (brake, no PID) on battery cutoff, a stalled wheel, a non-finite command or a command timeout
+    bool hard_stop = battery_cutoff || stall_latched || cmd_timeout || !isfinite(twist_msg.linear.x) ||
                      !isfinite(twist_msg.linear.y) || !isfinite(twist_msg.angular.z);
     if (hard_stop)
         fullStop();
@@ -254,6 +297,9 @@ void moveBase()
         motor2_controller.spin(pwm2);
         motor3_controller.spin(pwm3);
         motor4_controller.spin(pwm4);
+        const int pwm[4] = {pwm1, pwm2, pwm3, pwm4};
+        const float rpm[4] = {current_rpm1, current_rpm2, current_rpm3, current_rpm4};
+        checkStall(pwm, rpm);
     }
 #ifdef WHEEL_LOG
     // per-wheel diagnostics over syslog, 10 Hz while commanded or still turning:
@@ -347,6 +393,13 @@ void twistCallback(const void *msgin)
     }
     setLed(!getLed());
 
+    if (stall_latched && twist_msg.linear.x == 0.0 && twist_msg.linear.y == 0.0 && twist_msg.angular.z == 0.0)
+    {
+        stall_latched = false;
+        if (!battery_cutoff)
+            alarmClear(ALARM_ERROR);
+        syslog(LOG_INFO, "%s stall cleared by zero cmd_vel", __FUNCTION__);
+    }
     prev_cmd_time = millis();
 }
 
