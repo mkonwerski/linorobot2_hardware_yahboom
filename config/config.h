@@ -205,6 +205,7 @@ ROBOT MOTOR ORIENTATION
 #define SYSLOG_SERVER {192, 168, 18, 121} // Syslog server IP address (RPi) — fallback if mDNS lookup fails
 #define SYSLOG_SERVER_MDNS "ros" // mDNS hostname of the syslog server (RPi = ros.local, needs avahi); resolved once at WiFi init
 #define SYSLOG_PORT 5140                  // Syslog port (unprivileged listener on RPi)
+#define WHEEL_LOG // per-wheel req/rpm/pwm/ticks "WL ..." syslog lines at 10 Hz while moving (diagnostics)
 #define DEVICE_HOSTNAME "YB_board"       // Device identifier in logs
 #define APP_NAME "hardware"              // Application name in logs
 

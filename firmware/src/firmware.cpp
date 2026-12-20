@@ -243,13 +243,34 @@ void moveBase()
 
     // the required rpm is capped at -/+ MAX_RPM to prevent the PID from having too much error
     // the PWM value sent to the motor driver is the calculated PID based on required RPM vs measured RPM
+    int pwm1 = 0, pwm2 = 0, pwm3 = 0, pwm4 = 0;
     if (!hard_stop)
     {
-        motor1_controller.spin(motor1_pid.compute(req_rpm.motor1, current_rpm1));
-        motor2_controller.spin(motor2_pid.compute(req_rpm.motor2, current_rpm2));
-        motor3_controller.spin(motor3_pid.compute(req_rpm.motor3, current_rpm3));
-        motor4_controller.spin(motor4_pid.compute(req_rpm.motor4, current_rpm4));
+        pwm1 = motor1_pid.compute(req_rpm.motor1, current_rpm1);
+        pwm2 = motor2_pid.compute(req_rpm.motor2, current_rpm2);
+        pwm3 = motor3_pid.compute(req_rpm.motor3, current_rpm3);
+        pwm4 = motor4_pid.compute(req_rpm.motor4, current_rpm4);
+        motor1_controller.spin(pwm1);
+        motor2_controller.spin(pwm2);
+        motor3_controller.spin(pwm3);
+        motor4_controller.spin(pwm4);
     }
+#ifdef WHEEL_LOG
+    // per-wheel diagnostics over syslog, 10 Hz while commanded or still turning:
+    // required rpm, measured rpm, PID output (PWM) and raw encoder count of each motor
+    {
+        static unsigned long last_wl = 0;
+        bool active = !hard_stop || fabsf(current_rpm1) + fabsf(current_rpm2) + fabsf(current_rpm3) + fabsf(current_rpm4) > 1.0f;
+        if (active && millis() - last_wl >= 100)
+        {
+            last_wl = millis();
+            syslog(LOG_INFO, "WL %lu req %.1f %.1f %.1f %.1f rpm %.1f %.1f %.1f %.1f pwm %d %d %d %d tick %ld %ld %ld %ld",
+                   last_wl, req_rpm.motor1, req_rpm.motor2, req_rpm.motor3, req_rpm.motor4,
+                   current_rpm1, current_rpm2, current_rpm3, current_rpm4, pwm1, pwm2, pwm3, pwm4,
+                   (long)motor1_encoder.read(), (long)motor2_encoder.read(), (long)motor3_encoder.read(), (long)motor4_encoder.read());
+        }
+    }
+#endif
 
     Kinematics::velocities current_vel = kinematics.getVelocities(
         current_rpm1,
