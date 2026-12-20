@@ -31,6 +31,7 @@ private:
     geometry_msgs__msg__Vector3 readAccelerometer();
     geometry_msgs__msg__Vector3 readGyroscope();
     void calibrateGyro();
+    void logGyroCalibration();
 
     sensor_msgs__msg__Imu imu_msg_;
     const float g_to_accel_ = 9.81;

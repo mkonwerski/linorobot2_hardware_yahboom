@@ -15,6 +15,7 @@
 #include "imu.h"
 #include <Wire.h>
 #include <micro_ros_utilities/string_utilities.h>
+#include "syslog.h"
 
 static inline void zeroSmallAngle(double &value)
 {
@@ -31,7 +32,10 @@ bool IMU::init()
 {
     bool sensor_ok = startSensor();
     if (sensor_ok)
+    {
         calibrateGyro();
+        logGyroCalibration();
+    }
 
     return sensor_ok;
 }
@@ -111,9 +115,31 @@ geometry_msgs__msg__Vector3 IMU::readGyroscope()
     return gyro_;
 }
 
+// Log the boot calibration and the residual right after it (mean of 20 samples
+// over ~1 s, robot still): the residual should be ~0 on every axis.
+void IMU::logGyroCalibration()
+{
+    const int n = 20;
+    double rx = 0, ry = 0, rz = 0;
+    for (int i = 0; i < n; i++)
+    {
+        geometry_msgs__msg__Vector3 g = readGyroscope();
+        rx += g.x;
+        ry += g.y;
+        rz += g.z;
+        delay(50);
+        WDT_RESET();
+    }
+    syslog(LOG_INFO, "%s cal %.5f %.5f %.5f rad/s, residual %.5f %.5f %.5f rad/s", __FUNCTION__,
+           gyro_cal_.x, gyro_cal_.y, gyro_cal_.z, rx / n, ry / n, rz / n);
+}
+
 void IMU::calibrateGyro()
 {
-    geometry_msgs__msg__Vector3 gyro;
+    // Sum into locals: readGyroscope() subtracts gyro_cal_, so accumulating in
+    // gyro_cal_ itself fed the running sum back into every sample and left only
+    // 1/sample_size_ of the bias calibrated out (~0.015 rad/s yaw drift).
+    double sx = 0, sy = 0, sz = 0;
 
     gyro_cal_.x = 0.0f;
     gyro_cal_.y = 0.0f;
@@ -121,17 +147,17 @@ void IMU::calibrateGyro()
 
     for (int i = 0; i < sample_size_; i++)
     {
-        gyro = readGyroscope();
-        gyro_cal_.x += gyro.x;
-        gyro_cal_.y += gyro.y;
-        gyro_cal_.z += gyro.z;
+        geometry_msgs__msg__Vector3 gyro = readGyroscope();
+        sx += gyro.x;
+        sy += gyro.y;
+        sz += gyro.z;
 
         delay(50);
 
         WDT_RESET();
     }
 
-    gyro_cal_.x = gyro_cal_.x / (float)sample_size_;
-    gyro_cal_.y = gyro_cal_.y / (float)sample_size_;
-    gyro_cal_.z = gyro_cal_.z / (float)sample_size_;
+    gyro_cal_.x = sx / sample_size_;
+    gyro_cal_.y = sy / sample_size_;
+    gyro_cal_.z = sz / sample_size_;
 }
